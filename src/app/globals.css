@@ -1,26 +1,31 @@
 @import "tailwindcss";
+@config "../../tailwind.config.ts";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --foreground-rgb: 192, 192, 192;
+  --background-rgb: 0, 0, 0;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: rgb(var(--foreground-rgb));
+  background: rgb(var(--background-rgb));
+}
+
+@layer components {
+  .btn-action {
+    @apply bg-brand-cyan text-brand-ink font-bold py-2 px-4 rounded transition-all hover:opacity-90;
+  }
+}
+
+/** Textura sutil tipo fibra de carbono (capa sobre foto u overlay) */
+@layer utilities {
+  .bg-carbon-fiber {
+    background-color: #0a0a0a;
+    background-image:
+      linear-gradient(27deg, rgba(255, 255, 255, 0.03) 4px, transparent 4px),
+      linear-gradient(207deg, rgba(255, 255, 255, 0.03) 4px, transparent 4px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 16px 16px, 16px 16px, 100% 100%, 100% 100%;
+  }
 }
