@@ -18,10 +18,17 @@ export function validateIdDocument(
   const expected = ID_KIND_LENGTH[kind];
 
   if (normalized.length !== expected) {
-    const label = kind === IdKind.Cedula ? "cédula" : "RUC";
+    const error =
+      kind === IdKind.Cedula
+        ? `La cédula debe tener exactamente ${expected} dígitos.`
+        : `El RUC debe tener exactamente ${expected} dígitos.`;
+    return { ok: false, error };
+  }
+
+  if (kind === IdKind.Ruc && !normalized.endsWith("001")) {
     return {
       ok: false,
-      error: `${label}: debe tener exactamente ${expected} dígitos (ingresaste ${normalized.length}).`,
+      error: "RUC: debe terminar en 001 (establecimiento matriz).",
     };
   }
 

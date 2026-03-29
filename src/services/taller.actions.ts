@@ -7,6 +7,7 @@ import {
   getFilterAlternativesForVehicleByFilterRole,
   getOilFilterAlternativesForVehicle,
 } from "@/lib/filter-crossover";
+import { yearRangeLabel } from "@/lib/car-model-years";
 import { validateIdDocument } from "@/lib/id-document";
 import { normalizePlate } from "@/lib/plate";
 import { prisma } from "@/lib/prisma";
@@ -25,7 +26,13 @@ export async function searchVehicleByPlate(plate: string) {
     where: { plate: normalized },
     include: {
       customer: true,
-      modelMaster: true,
+      modelMaster: {
+        include: {
+          brand: true,
+          viscosityGrade: true,
+          brakeFluidSpec: true,
+        },
+      },
     },
   });
 
@@ -54,7 +61,7 @@ export async function searchVehicleByPlate(plate: string) {
         customerType: vehicle.customer.customerType,
       },
       modelMaster: {
-        brand: vehicle.modelMaster.brand,
+        brandName: vehicle.modelMaster.brand.name,
         model: vehicle.modelMaster.model,
         engineCode: vehicle.modelMaster.engineCode,
         displacementCc: vehicle.modelMaster.displacementCc,
@@ -63,13 +70,19 @@ export async function searchVehicleByPlate(plate: string) {
         cabinFilterReference: vehicle.modelMaster.cabinFilterReference,
         fuelFilterReference: vehicle.modelMaster.fuelFilterReference,
         oilCapacityQuarts: vehicle.modelMaster.oilCapacityQuarts,
-        viscosity: vehicle.modelMaster.viscosity,
+        viscosityCode: vehicle.modelMaster.viscosityGrade.code,
         coolantType: vehicle.modelMaster.coolantType,
-        brakeFluidType: vehicle.modelMaster.brakeFluidType,
+        brakeFluidCode: vehicle.modelMaster.brakeFluidSpec?.code ?? null,
+        sparkPlugReference: vehicle.modelMaster.sparkPlugReference,
+        batteryGroupSize: vehicle.modelMaster.batteryGroupSize,
         transmissionFluidType: vehicle.modelMaster.transmissionFluidType,
         differentialFluidType: vehicle.modelMaster.differentialFluidType,
         yearStart: vehicle.modelMaster.yearStart,
         yearEnd: vehicle.modelMaster.yearEnd,
+        yearRangeLabel: yearRangeLabel(
+          vehicle.modelMaster.yearStart,
+          vehicle.modelMaster.yearEnd,
+        ),
         fuelType: vehicle.modelMaster.fuelType,
         technicalNotes: vehicle.modelMaster.technicalNotes,
       },
@@ -91,29 +104,32 @@ export async function getWorkshopStats() {
 
 export async function listCarModels() {
   const rows = await prisma.carModelMaster.findMany({
-    orderBy: [{ brand: "asc" }, { model: "asc" }],
+    orderBy: [{ brand: { name: "asc" } }, { model: "asc" }],
     select: {
       id: true,
-      brand: true,
       model: true,
       engineCode: true,
       displacementCc: true,
       yearStart: true,
       yearEnd: true,
+      brand: { select: { name: true } },
     },
   });
-  return rows.map((r) => ({
-    id: r.id,
-    label: [
-      r.brand,
-      r.model,
-      r.displacementCc != null ? `${r.displacementCc} cc` : null,
-      r.engineCode,
-      r.yearStart != null && r.yearEnd != null ? `${r.yearStart}–${r.yearEnd}` : null,
-    ]
-      .filter(Boolean)
-      .join(" · "),
-  }));
+  return rows.map((r) => {
+    const years = yearRangeLabel(r.yearStart, r.yearEnd);
+    return {
+      id: r.id,
+      label: [
+        r.brand.name,
+        r.model,
+        r.displacementCc != null ? `${r.displacementCc} cc` : null,
+        r.engineCode,
+        years !== "—" ? years : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  });
 }
 
 export async function registerCustomerAndVehicle(formData: {

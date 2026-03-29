@@ -2,13 +2,17 @@
 
 Este documento está pensado para las personas que operan en el local.
 
+## 0) General
+
+Categoría comercial para artículos de **surtido mixto** o que **aún no tienen un rubro especializado** (hasta re-clasificarlos en Lubricantes, Filtros, etc.). En inventario solo existe el tipo **General**; al mover el producto a otro rubro, el desplegable de tipo pasa a ofrecer la lista de ese rubro (secciones 1 a 8).
+
 ## 1) Lubricantes (Terminología Local)
 - Motor Sintético
 - Motor Semisintético
 - Motor Mineral
 - Motor Diesel
-- Caja (Manual / Valvulina) – Transmisión manual
-- Transmisión (Automática / ATF) – Transmisión automática
+- Caja (Manual/Valvulina)
+- Transmisión (Automatica/7ATF)
 - Corona (Diferencial)
 - Dirección (Hidráulico)
 - Grasa (Chasis / Rodamientos)
@@ -53,7 +57,7 @@ Este documento está pensado para las personas que operan en el local.
 - Alternador / motor de arranque
 - Sensores eléctricos
 
-## 7) Limpieza y Varios
+## 7) Limpieza
 - Shampoo para Carrocería
 - Cera (Líquida o Pasta)
 - Abrillantador de Llantas / Tableros

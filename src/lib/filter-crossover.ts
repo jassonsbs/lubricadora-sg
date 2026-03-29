@@ -1,5 +1,6 @@
-import { CarModelMaster, FilterRole, ProductType } from "@prisma/client";
+import { CarModelMaster, FilterRole } from "@prisma/client";
 
+import { CATEGORY_LABEL_ES } from "@/lib/product-catalog-seed-data";
 import { prisma } from "@/lib/prisma";
 import { PRODUCT_HAS_IS_ACTIVE_FIELD } from "@/lib/prisma-product-meta";
 import { priceWithTaxIncludedFromRate } from "@/lib/vat";
@@ -41,7 +42,7 @@ function catalogOemForFilterRole(
 }
 
 /**
- * Cruce: CarModelMaster (OEM por tipo de filtro) → Product type=FILTER + filterRole + misma oemReference, stock > 0.
+ * Cruce: CarModelMaster (OEM por tipo de filtro) → productos en categoría Filtros (cualquier subtipo de filtro), filterRole + misma oemReference, stock > 0.
  * Precio mostrado con IVA según product.taxRate.
  */
 export async function getFilterAlternativesForVehicleByFilterRole(
@@ -99,8 +100,10 @@ export async function getFilterAlternativesForVehicleByFilterRole(
   };
 
   const baseWhere = {
-    type: ProductType.FILTER,
     stock: { gt: 0 },
+    typeProduct: {
+      category: { categoryName: CATEGORY_LABEL_ES.filtros },
+    },
     ...(PRODUCT_HAS_IS_ACTIVE_FIELD ? { isActive: true } : {}),
   };
 

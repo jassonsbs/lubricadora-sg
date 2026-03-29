@@ -1,0 +1,211 @@
+{
+  "info": {
+    "_postman_id": "f8e8ad27-bde8-4a75-a4fc-96f9fb32c6f3",
+    "name": "Lubricadora SG - Garaje API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Coleccion completa de endpoints del modulo Garaje."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3000" },
+    { "key": "plate", "value": "CRM1111" },
+    { "key": "vehicleSize", "value": "MEDIUM" },
+    { "key": "qrToken", "value": "REEMPLAZAR_QR_TOKEN" },
+    { "key": "agreementCode", "value": "RESTO_10" },
+    { "key": "daysAhead", "value": "3" },
+    { "key": "date", "value": "2026-03-27" },
+    { "key": "from", "value": "2026-03-01" },
+    { "key": "to", "value": "2026-03-31" },
+    { "key": "month", "value": "2026-03" }
+  ],
+  "item": [
+    {
+      "name": "Checkin y Checkout",
+      "item": [
+        {
+          "name": "POST /api/garaje/checkin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/checkin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plate\": \"{{plate}}\",\n  \"vehicleSize\": \"{{vehicleSize}}\",\n  \"entryObservation\": \"Rayon en puerta derecha\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/garaje/checkout (preview AUTO)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/garaje/checkout?q={{plate}}&mode=AUTO&agreementCode={{agreementCode}}"
+          }
+        },
+        {
+          "name": "GET /api/garaje/checkout (preview QR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/garaje/checkout?q={{qrToken}}&mode=QR"
+          }
+        },
+        {
+          "name": "POST /api/garaje/checkout (por placa)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plate\": \"{{plate}}\",\n  \"paymentMethod\": \"CASH\",\n  \"agreementCode\": \"{{agreementCode}}\",\n  \"reference\": \"REC-001\",\n  \"operatorUserId\": \"admin\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mensualistas y Suscripciones",
+      "item": [
+        {
+          "name": "GET /api/garaje/mensualistas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/garaje/mensualistas?q={{plate}}&take=50"
+          }
+        },
+        {
+          "name": "POST /api/garaje/mensualistas",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/mensualistas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plate\": \"{{plate}}\",\n  \"fullName\": \"Juan Perez\",\n  \"phone\": \"0999999999\",\n  \"email\": \"juan@example.com\",\n  \"size\": \"SMALL\",\n  \"brand\": \"Kia\",\n  \"model\": \"Rio\",\n  \"color\": \"Blanco\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/garaje/suscripciones",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/garaje/suscripciones?plate={{plate}}"
+          }
+        },
+        {
+          "name": "POST /api/garaje/suscripciones",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/suscripciones",
+            "body": { "mode": "raw", "raw": "{\n  \"plate\": \"{{plate}}\",\n  \"period\": \"MONTH\"\n}" }
+          }
+        },
+        {
+          "name": "POST /api/garaje/suscripciones/renovar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/suscripciones/renovar",
+            "body": { "mode": "raw", "raw": "{\n  \"plate\": \"{{plate}}\",\n  \"period\": \"MONTH\"\n}" }
+          }
+        },
+        {
+          "name": "POST /api/garaje/suscripciones/expirar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/suscripciones/expirar",
+            "body": { "mode": "raw", "raw": "{\n  \"plate\": \"{{plate}}\"\n}" }
+          }
+        },
+        {
+          "name": "POST /api/garaje/mensualistas/recordatorios/generar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/mensualistas/recordatorios/generar",
+            "body": { "mode": "raw", "raw": "{\n  \"daysAhead\": {{daysAhead}}\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Configuracion y Catalogos",
+      "item": [
+        {
+          "name": "GET /api/garaje/tarifas",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/garaje/tarifas" }
+        },
+        {
+          "name": "POST /api/garaje/tarifas",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/tarifas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entries\": [\n    { \"kind\": \"DAY_FLAT\", \"vehicleSize\": \"SMALL\", \"priceUsd\": 2 },\n    { \"kind\": \"DAY_FLAT\", \"vehicleSize\": \"MEDIUM\", \"priceUsd\": 2.5 },\n    { \"kind\": \"DAY_FLAT\", \"vehicleSize\": \"LARGE\", \"priceUsd\": 3 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/garaje/convenios",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/garaje/convenios" }
+        },
+        {
+          "name": "POST /api/garaje/convenios",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/convenios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"RESTO_10\",\n  \"name\": \"Convenio Restaurante 10%\",\n  \"description\": \"Descuento por ticket validado\",\n  \"benefitType\": \"PERCENT_DISCOUNT\",\n  \"value\": 10,\n  \"maxDiscountUsd\": 3\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reportes y Utilidades",
+      "item": [
+        {
+          "name": "GET /api/garaje/reportes/dia",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/garaje/reportes/dia?date={{date}}"
+          }
+        },
+        {
+          "name": "GET /api/garaje/reportes/rango",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/garaje/reportes/rango?from={{from}}&to={{to}}"
+          }
+        },
+        {
+          "name": "GET /api/garaje/reportes/mensual",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/garaje/reportes/mensual?month={{month}}"
+          }
+        },
+        {
+          "name": "POST /api/garaje/spots/init",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/garaje/spots/init",
+            "body": { "mode": "raw", "raw": "{\n  \"prefix\": \"LSG\",\n  \"count\": 40\n}" }
+          }
+        },
+        {
+          "name": "GET /api/garaje/ocupacion",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/garaje/ocupacion"
+          }
+        }
+      ]
+    }
+  ]
+}

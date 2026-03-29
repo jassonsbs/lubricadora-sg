@@ -233,7 +233,7 @@ export default function DashboardPage() {
         </>
       )}
 
-      <section className="mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:mt-24">
+      <section className="mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 lg:mt-24">
         <Link
           href="/clientes"
           className="rounded-2xl border border-slate-200/90 bg-slate-50/40 px-6 py-8 text-center text-sm font-medium text-brand-ink transition-colors hover:border-slate-300 hover:bg-slate-50"
@@ -245,6 +245,12 @@ export default function DashboardPage() {
           className="rounded-2xl border border-slate-200/90 bg-slate-50/40 px-6 py-8 text-center text-sm font-medium text-brand-ink transition-colors hover:border-slate-300 hover:bg-slate-50"
         >
           Inventario y cruce de filtros
+        </Link>
+        <Link
+          href="/vehiculos"
+          className="rounded-2xl border border-slate-200/90 bg-slate-50/40 px-6 py-8 text-center text-sm font-medium text-brand-ink transition-colors hover:border-slate-300 hover:bg-slate-50"
+        >
+          Vehículos registrados
         </Link>
         <Link
           href="/taller"

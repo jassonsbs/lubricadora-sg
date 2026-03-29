@@ -16,7 +16,6 @@ import type { ReactNode } from "react";
 import { ProductoDeleteButton } from "./producto-delete-button";
 import { getStockBadge, StockBadgeSpan } from "@/lib/inventario-stock-badge";
 import { getCharacteristicRows } from "@/lib/product-attributes-display";
-import { PRODUCT_TYPE_LABEL } from "@/lib/product-ui";
 import type { ProductViewDetail } from "@/services/inventario.service";
 
 const money = new Intl.NumberFormat("es-EC", {
@@ -63,7 +62,7 @@ export function ProductoVerView({ product }: { product: ProductViewDetail }) {
     <div className="mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14 lg:px-14">
       <Link
         href="/inventario"
-        className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-brand-ink transition-colors hover:text-brand-inkStrong"
+        className="mb-8 inline-flex items-center gap-2 rounded-lg py-1 pl-0 pr-2 text-sm font-medium text-brand-ink transition-colors hover:bg-slate-100/90 hover:text-brand-inkStrong"
       >
         <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
         Volver al inventario
@@ -89,7 +88,7 @@ export function ProductoVerView({ product }: { product: ProductViewDetail }) {
               <span className="text-brand-inkFaint" aria-hidden>
                 ·
               </span>
-              <span>{PRODUCT_TYPE_LABEL[product.type]}</span>
+              <span>{product.typeName}</span>
               {product.isService ? (
                 <>
                   <span className="text-brand-inkFaint" aria-hidden>
@@ -112,12 +111,12 @@ export function ProductoVerView({ product }: { product: ProductViewDetail }) {
           <div className="mt-2 flex w-full flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:justify-end md:self-end">
             <Link
               href={`/inventario/${product.id}/editar`}
-              className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200/90 bg-white px-4 text-sm font-semibold text-brand-ink shadow-sm transition-colors hover:border-slate-300 sm:w-auto sm:min-w-[160px]"
+              className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200/90 bg-white px-4 text-sm font-semibold text-brand-ink shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100/80 sm:w-auto sm:min-w-[160px]"
             >
               <Pencil className="h-4 w-4 shrink-0 text-brand-inkMuted" strokeWidth={1.75} aria-hidden />
               Editar producto
             </Link>
-            <ProductoDeleteButton productId={product.id} />
+            <ProductoDeleteButton productId={product.id} productName={product.name} />
           </div>
         </div>
       </header>
@@ -217,6 +216,11 @@ export function ProductoVerView({ product }: { product: ProductViewDetail }) {
               <p className="text-[12px] text-brand-inkMuted">Tasa aplicada: {pctIva}</p>
               <DlField label="Costo (referencia)" mono>
                 {money.format(product.costPrice)}
+              </DlField>
+              <DlField label="Margen de ganancia" mono>
+                {product.profitMarginPercent === null || product.profitMarginPercent === undefined
+                  ? "—"
+                  : `${product.profitMarginPercent.toFixed(2)}% sobre costo`}
               </DlField>
             </dl>
           </section>

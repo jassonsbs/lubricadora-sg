@@ -71,6 +71,33 @@ function BadgeLeadingIcon({ kind }: { kind: StockBadgeKind }) {
  * 3. Bajo stock — activo, `stock > 0` y `stock < minStock` (si `minStock > 0`)
  * 4. Activo — resto
  */
+/** Vista previa del badge para filtros / UI sin fila de producto (mismas etiquetas que en tabla). */
+export function previewBadgeForStockStatusFilter(
+  status: StockBadgeKind | "ALL",
+): StockBadge | null {
+  if (status === "ALL") return null;
+  switch (status) {
+    case "active":
+      return { kind: "active", label: "Activo", title: "Stock en rango normal." };
+    case "inactive":
+      return {
+        kind: "inactive",
+        label: "Descontinuado",
+        title: "Producto inactivo o descontinuado en catálogo.",
+      };
+    case "out_of_stock":
+      return { kind: "out_of_stock", label: "Sin stock", title: "Stock en cero; producto activo." };
+    case "low_stock":
+      return {
+        kind: "low_stock",
+        label: "Bajo stock",
+        title: "Stock por debajo del mínimo configurado.",
+      };
+    default:
+      return null;
+  }
+}
+
 export function getStockBadge(
   stock: number,
   isActive: boolean,

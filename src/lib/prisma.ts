@@ -47,4 +47,21 @@ function getPrisma(): PrismaClient {
   return globalForPrisma.prisma;
 }
 
-export const prisma = getPrisma();
+/**
+ * En desarrollo, no podemos hacer `export const prisma = getPrisma()` una sola vez: con HMR
+ * el módulo puede no reevaluarse tras `prisma generate` y el singleton quedaría con el
+ * DMMF viejo → PrismaClientValidationError (p. ej. campos de relación renombrados).
+ * El Proxy delega cada acceso a `getPrisma()`, que sí compara la clave schema+cliente.
+ */
+function prismaProxy(): PrismaClient {
+  return new Proxy({} as PrismaClient, {
+    get(_target, prop, _receiver) {
+      const client = getPrisma();
+      const value = Reflect.get(client, prop, client);
+      return typeof value === "function" ? value.bind(client) : value;
+    },
+  });
+}
+
+export const prisma: PrismaClient =
+  process.env.NODE_ENV === "production" ? getPrisma() : prismaProxy();

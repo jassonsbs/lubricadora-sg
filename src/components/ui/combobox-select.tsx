@@ -18,6 +18,7 @@ type Props = {
   disabled?: boolean;
   ariaLabel?: string;
   emptyMessage?: string;
+  menuPlacement?: "down" | "up" | "auto";
 };
 
 function normalize(s: string) {
@@ -32,6 +33,7 @@ export function ComboboxSelect({
   disabled = false,
   ariaLabel,
   emptyMessage = "Sin opciones",
+  menuPlacement = "down",
 }: Props) {
   const id = useId();
   const buttonRef = useRef<HTMLDivElement | null>(null);
@@ -43,6 +45,9 @@ export function ComboboxSelect({
 
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [resolvedPlacement, setResolvedPlacement] = useState<"down" | "up">(
+    menuPlacement === "up" ? "up" : "down",
+  );
 
   const query = value;
 
@@ -161,13 +166,31 @@ export function ComboboxSelect({
     }
   };
 
+  const openAndFocusInput = () => {
+    if (menuPlacement === "auto") {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      const estimatedMenuHeight = Math.min(256, Math.max(160, filteredOptions.length * 36)); // px
+      if (rect) {
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setResolvedPlacement(spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow ? "up" : "down");
+      } else {
+        setResolvedPlacement("down");
+      }
+    } else {
+      setResolvedPlacement(menuPlacement);
+    }
+    setOpen(true);
+    inputRef.current?.focus();
+  };
+
   const toggleOpen = () => {
     if (disabled) return;
-    setOpen((v) => !v);
-    if (!open) {
-      // Al abrir, enfoca input
-      inputRef.current?.focus();
+    const nextOpen = !open;
+    if (nextOpen) {
+      openAndFocusInput();
     }
+    setOpen(nextOpen);
   };
 
   return (
@@ -184,6 +207,12 @@ export function ComboboxSelect({
           "transition-shadow hover:border-slate-300 focus-within:border-slate-300 focus-within:ring-2 focus-within:ring-primary/20",
           disabled ? "cursor-not-allowed opacity-60" : "",
         ].join(" ")}
+        onMouseDown={(e) => {
+          if (disabled) return;
+          if (e.target === inputRef.current) return;
+          e.preventDefault();
+          openAndFocusInput();
+        }}
       >
         <input
           ref={inputRef}
@@ -191,12 +220,38 @@ export function ComboboxSelect({
           disabled={disabled}
           onChange={(e) => {
             onChange(e.target.value);
+            if (menuPlacement === "auto") {
+              const rect = buttonRef.current?.getBoundingClientRect();
+              const estimatedMenuHeight = Math.min(256, Math.max(160, filteredOptions.length * 36)); // px
+              if (rect) {
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const spaceAbove = rect.top;
+                setResolvedPlacement(spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow ? "up" : "down");
+              } else {
+                setResolvedPlacement("down");
+              }
+            } else {
+              setResolvedPlacement(menuPlacement);
+            }
             setOpen(true);
           }}
           placeholder={placeholder}
           onFocus={() => {
             if (disabled) return;
             if (suppressOpenOnFocusRef.current) return;
+            if (menuPlacement === "auto") {
+              const rect = buttonRef.current?.getBoundingClientRect();
+              const estimatedMenuHeight = Math.min(256, Math.max(160, filteredOptions.length * 36)); // px
+              if (rect) {
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const spaceAbove = rect.top;
+                setResolvedPlacement(spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow ? "up" : "down");
+              } else {
+                setResolvedPlacement("down");
+              }
+            } else {
+              setResolvedPlacement(menuPlacement);
+            }
             setOpen(true);
           }}
           onKeyDown={onInputKeyDown}
@@ -216,7 +271,8 @@ export function ComboboxSelect({
           role="listbox"
           tabIndex={-1}
           className={[
-            "absolute left-0 top-full z-50 mt-2 w-full max-h-64 overflow-auto rounded-xl",
+            "absolute left-0 z-50 w-full max-h-64 overflow-auto rounded-xl",
+            resolvedPlacement === "up" ? "bottom-full mb-2" : "top-full mt-2",
             "border border-slate-200 bg-white shadow-lg",
           ].join(" ")}
           aria-label={ariaLabel}

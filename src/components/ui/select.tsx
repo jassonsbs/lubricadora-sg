@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 export type SelectOption = {
@@ -17,6 +17,11 @@ type Props = {
   placeholder?: string;
   disabled?: boolean;
   ariaLabel?: string;
+  menuPlacement?: "down" | "up" | "auto";
+  /** Contenido personalizado por opción en el listbox (p. ej. badges). Accesible vía `aria-label` = `option.label`. */
+  renderOption?: (option: SelectOption) => ReactNode;
+  /** Contenido del botón cuando hay valor seleccionado (si no se pasa, se usa `label`). */
+  renderSelected?: (selected: SelectOption | undefined, placeholder: string) => ReactNode;
 };
 
 function getFirstEnabledIndex(options: SelectOption[]) {
@@ -35,6 +40,9 @@ export function Select({
   placeholder = "Selecciona…",
   disabled = false,
   ariaLabel,
+  menuPlacement = "down",
+  renderOption,
+  renderSelected,
 }: Props) {
   const id = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -45,11 +53,11 @@ export function Select({
   const [activeIndex, setActiveIndex] = useState<number>(() =>
     getSelectedIndex(options, value),
   );
+  const [resolvedPlacement, setResolvedPlacement] = useState<"down" | "up">(menuPlacement === "up" ? "up" : "down");
 
-  const selectedLabel = useMemo(() => {
-    const found = options.find((o) => o.value === value);
-    return found?.label ?? "";
-  }, [options, value]);
+  const selectedOption = useMemo(() => options.find((o) => o.value === value), [options, value]);
+
+  const selectedLabel = useMemo(() => selectedOption?.label ?? "", [selectedOption]);
 
   const close = () => {
     setOpen(false);
@@ -91,6 +99,19 @@ export function Select({
 
   const openMenu = () => {
     if (disabled) return;
+    if (menuPlacement === "auto") {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      const estimatedMenuHeight = Math.min(256, Math.max(160, options.length * 36)); // px
+      if (rect) {
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setResolvedPlacement(spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow ? "up" : "down");
+      } else {
+        setResolvedPlacement("down");
+      }
+    } else {
+      setResolvedPlacement(menuPlacement);
+    }
     setOpen(true);
   };
 
@@ -172,14 +193,26 @@ export function Select({
         onKeyDown={onButtonKeyDown}
         disabled={disabled}
         className={[
-          "h-10 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-brand-inkStrong shadow-sm transition-shadow",
-          "hover:border-slate-300 focus:border-slate-300 focus:ring-2 focus:ring-primary/20 outline-none",
+          "flex h-10 w-full cursor-pointer items-center rounded-xl border border-slate-200 bg-white px-4 text-sm text-brand-inkStrong shadow-sm transition-[border-color,background-color,box-shadow]",
+          "hover:border-slate-300 hover:bg-slate-50/90 focus:border-slate-300 focus:ring-2 focus:ring-primary/20 outline-none",
           disabled ? "cursor-not-allowed opacity-60" : "",
         ].join(" ")}
       >
-        <div className="flex items-center justify-between gap-3">
-          <span className={selectedLabel ? "text-brand-inkStrong" : "text-brand-inkSubtle"}>
-            {selectedLabel || placeholder}
+        <div className="flex min-w-0 w-full items-center justify-between gap-3">
+          <span
+            className={
+              renderSelected
+                ? "min-w-0 flex-1 text-left"
+                : selectedLabel
+                  ? "text-brand-inkStrong"
+                  : "text-brand-inkSubtle"
+            }
+          >
+            {renderSelected ? (
+              renderSelected(selectedOption, placeholder)
+            ) : (
+              <>{selectedLabel || placeholder}</>
+            )}
           </span>
           <ChevronDown
             size={18}
@@ -195,7 +228,8 @@ export function Select({
           role="listbox"
           tabIndex={-1}
           className={[
-            "absolute left-0 top-full z-50 mt-2 w-full max-h-64 overflow-auto rounded-xl",
+            "absolute left-0 z-50 w-full max-h-64 overflow-auto rounded-xl",
+            resolvedPlacement === "up" ? "bottom-full mb-2" : "top-full mt-2",
             "border border-slate-200 bg-white shadow-lg",
           ].join(" ")}
           aria-label={ariaLabel}
@@ -215,6 +249,7 @@ export function Select({
                 }}
                 role="option"
                 aria-selected={selected}
+                aria-label={renderOption ? opt.label : undefined}
                 tabIndex={0}
                 aria-disabled={opt.disabled || undefined}
                 onMouseEnter={() => setActiveIndex(idx)}
@@ -241,13 +276,13 @@ export function Select({
                   }
                 }}
                 className={[
-                  "cursor-pointer select-none px-4 py-2 text-sm text-brand-inkStrong outline-none",
+                  "flex cursor-pointer select-none items-center px-4 py-2 text-sm text-brand-inkStrong outline-none",
                   "hover:bg-[#00F2FF]/10 hover:border-l-2 hover:border-l-[#00F2FF] hover:pl-3",
                   active ? "bg-[#00F2FF]/10 border-l-2 border-l-[#00F2FF] pl-3" : "border-l-2 border-l-transparent pl-3",
                   opt.disabled ? "cursor-not-allowed opacity-50 hover:bg-transparent hover:border-l-transparent" : "",
                 ].join(" ")}
               >
-                {opt.label}
+                {renderOption ? renderOption(opt) : opt.label}
               </div>
             );
           })}

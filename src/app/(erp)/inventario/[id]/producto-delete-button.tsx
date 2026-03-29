@@ -2,51 +2,55 @@
 
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { startTransition, useState } from "react";
 
-import { deleteProductByRouteId } from "@/services/inventario.service";
+import { ConfirmDeleteProductModal } from "../confirm-delete-product-modal";
 
-export function ProductoDeleteButton({ productId }: { productId: number }) {
+export function ProductoDeleteButton({
+  productId,
+  productName,
+}: {
+  productId: number;
+  productName?: string;
+}) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  function handleClick() {
-    if (
-      !confirm(
-        "¿Eliminar este producto del catálogo? Esta acción no se puede deshacer.",
-      )
-    ) {
-      return;
-    }
-    setError(null);
-    startTransition(async () => {
-      const res = await deleteProductByRouteId(String(productId));
-      if (res.ok) {
-        router.push("/inventario");
-        router.refresh();
-        return;
-      }
-      setError(res.error);
-    });
-  }
+  const [open, setOpen] = useState(false);
 
   return (
     <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
       <button
         type="button"
-        onClick={handleClick}
-        disabled={pending}
-        className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200/90 bg-white px-4 text-sm font-semibold text-rose-700 shadow-sm transition-colors hover:border-slate-300 disabled:opacity-50 sm:w-auto"
+        onClick={() => setOpen(true)}
+        title="Eliminar este producto"
+        className={
+          "group inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl " +
+          "border border-slate-200/90 bg-white px-4 text-sm font-semibold text-rose-700 shadow-sm outline-none " +
+          "transition-all duration-150 ease-out " +
+          "hover:border-rose-300/90 hover:bg-rose-50 hover:text-rose-800 hover:shadow-md " +
+          "active:scale-[0.99] active:bg-rose-100/70 " +
+          "focus-visible:ring-2 focus-visible:ring-rose-400/35 focus-visible:ring-offset-2 " +
+          "sm:w-auto"
+        }
       >
-        <Trash2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
-        {pending ? "Eliminando…" : "Eliminar"}
+        <Trash2
+          className="h-4 w-4 shrink-0 transition-transform duration-150 ease-out group-hover:scale-110"
+          strokeWidth={1.75}
+          aria-hidden
+        />
+        Eliminar
       </button>
-      {error ? (
-        <p className="max-w-[280px] text-right text-xs text-rose-600" role="alert">
-          {error}
-        </p>
-      ) : null}
+
+      <ConfirmDeleteProductModal
+        open={open}
+        onClose={() => setOpen(false)}
+        productId={productId}
+        productName={productName}
+        onDeleted={() => {
+          startTransition(() => {
+            router.push("/inventario");
+          });
+        }}
+      />
     </div>
   );
 }

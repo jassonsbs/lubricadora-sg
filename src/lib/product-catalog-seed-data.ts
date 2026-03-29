@@ -1,182 +1,160 @@
-import type { ProductType } from "@prisma/client";
-
-import { PRODUCT_TYPE_LABEL } from "@/lib/product-ui";
-
-/** Filas para `ProductTypeDefinition` (etiqueta = `PRODUCT_TYPE_LABEL`). */
-export const PRODUCT_TYPE_DEFINITION_ROWS: Array<{
-  code: ProductType;
-  labelEs: string;
-  sortOrder: number;
-}> = (
-  [
-    "LUBRICANT",
-    "FILTER",
-    "SPARK_PLUG",
-    "HARDWARE",
-    "ELECTRICAL",
-    "CHEMICAL",
-    "SERVICE",
-    "GENERAL_PART",
-  ] as const satisfies readonly ProductType[]
-).map((code, i) => ({
-  code,
-  labelEs: PRODUCT_TYPE_LABEL[code],
-  sortOrder: (i + 1) * 10,
-}));
-
 /**
- * Códigos de categoría (coinciden con `ProductCategory.code` en BD y subtipos del formulario).
+ * `categoryName` en español y tipos por categoría → tabla `TypeProduct` (`name_type_product`, `position`).
+ * Alineado con `docs/GUIA_LOCAL_CATEGORIA_TIPO.md` (§0 un tipo; §1–8 por rubro).
  */
-export const PRODUCT_CATEGORY_CODES = [
-  "LUBRICANTES",
-  "FILTROS",
-  "PERNOS",
-  "ADDITIVE_CHEMICAL",
-  "SPARE_PART",
-  "ELECTRICO",
-  "CLEANING",
-  "SERVICE",
-  "GENERAL",
+export const CATEGORY_LABEL_ES = {
+  general: "General",
+  lubricantes: "Lubricantes",
+  filtros: "Filtros",
+  pernosYFijaciones: "Pernos y Tornillería",
+  aditivos: "Aditivos y Químicos",
+  repuestos: "Repuestos",
+  electrico: "Eléctrico",
+  limpieza: "Limpieza",
+  servicio: "Servicio",
+} as const;
+
+export type CategoryLabelEs = (typeof CATEGORY_LABEL_ES)[keyof typeof CATEGORY_LABEL_ES];
+
+/** §1 Lubricantes. */
+export const GUIDE_TYPE_NAMES_LUBRICANTES = [
+  "Motor Sintético",
+  "Motor Semisintético",
+  "Motor Mineral",
+  "Motor Diesel",
+  "Caja (Manual/Valvulina)",
+  "Transmisión (Automatica/7ATF)",
+  "Corona (Diferencial)",
+  "Dirección (Hidráulico)",
+  "Grasa (Chasis / Rodamientos)",
 ] as const;
 
-export type ProductCategoryCode = (typeof PRODUCT_CATEGORY_CODES)[number];
+/** §2 Filtros. */
+export const GUIDE_TYPE_NAMES_FILTROS = [
+  "Filtro de Aceite (Blindado/Sellado)",
+  "Filtro de Aceite (Elemento/Cartucho)",
+  "Filtro de Aire (Motor)",
+  "Filtro de Aire (Cabina/AC)",
+  "Filtro de Combustible (Gasolina)",
+  "Filtro de Combustible (Diesel/Trampa)",
+] as const;
 
-/** Etiquetas UI y filas de `ProductCategory`. */
-export const PRODUCT_CATEGORY_LABELS: Record<ProductCategoryCode, string> = {
-  GENERAL: "General",
-  LUBRICANTES: "Lubricantes",
-  FILTROS: "Filtros",
-  PERNOS: "Pernos y fijaciones",
-  ADDITIVE_CHEMICAL: "Aditivos",
-  SPARE_PART: "Repuestos",
-  ELECTRICO: "Eléctrico",
-  CLEANING: "Limpieza",
-  SERVICE: "Servicio",
-};
+/** §3 Aditivos y Químicos (guía). */
+export const GUIDE_TYPE_NAMES_ADITIVOS = [
+  "Limpiador de Inyectores",
+  "Limpiador Interno (Engine Flush)",
+  "Refrigerante / Anticongelante (G11, G12, G13)",
+  "Líquido de Frenos (DOT 3, DOT 4)",
+  "Limpia Parabrisas (Concentrado)",
+  "Limpia Carburadores / Cuerpo de Aceleración",
+  "Aflojatodo / Penetrante",
+] as const;
 
-/** Orden en listas (menor primero). */
-export const PRODUCT_CATEGORY_SORT: Record<ProductCategoryCode, number> = {
-  LUBRICANTES: 10,
-  FILTROS: 20,
-  PERNOS: 30,
-  ADDITIVE_CHEMICAL: 40,
-  SPARE_PART: 50,
-  ELECTRICO: 55,
-  CLEANING: 60,
-  SERVICE: 70,
-  GENERAL: 5,
-};
+/** §4 Pernos y tornillería. */
+export const GUIDE_TYPE_NAMES_PERNOS = [
+  "Perno de Cárter (Tapón de Aceite)",
+  "Arandela de Cobre",
+  "Arandela de Aluminio / Goma",
+  "Pernos de Llanta",
+  "Abrazaderas Metálicas",
+  "Tornillería General",
+] as const;
 
-/** Tipos Prisma permitidos por categoría (tabla `CategoryAllowedType`). */
-export const CATEGORY_ALLOWED_TYPES: Record<ProductCategoryCode, ProductType[]> = {
-  LUBRICANTES: ["LUBRICANT", "GENERAL_PART"],
-  FILTROS: ["FILTER", "GENERAL_PART"],
-  PERNOS: ["HARDWARE", "GENERAL_PART"],
-  ADDITIVE_CHEMICAL: ["CHEMICAL"],
-  SPARE_PART: ["GENERAL_PART", "SPARK_PLUG"],
-  ELECTRICO: ["ELECTRICAL", "GENERAL_PART"],
-  CLEANING: ["GENERAL_PART", "CHEMICAL"],
-  SERVICE: ["SERVICE"],
-  GENERAL: [
-    "LUBRICANT",
-    "FILTER",
-    "SPARK_PLUG",
-    "HARDWARE",
-    "ELECTRICAL",
-    "CHEMICAL",
-    "SERVICE",
-    "GENERAL_PART",
-  ],
-};
+/** §5 Repuestos (guía). */
+export const GUIDE_TYPE_NAMES_REPUESTOS = [
+  "Bujías (Cobre, Iridium, Platino)",
+  "Pastillas de Freno",
+  "Bandas / Correas (Alternador/AC)",
+] as const;
 
-type SubtypeSeed = {
-  categoryCode: ProductCategoryCode;
-  labelEs: string;
-  productType: ProductType;
-  sortOrder: number;
-};
+/** §6 Eléctrico. */
+export const GUIDE_TYPE_NAMES_ELECTRICO = [
+  "Focos / Iluminación (H1, H4, H7, LED)",
+  "Fusibles Automotrices",
+  "Relés y conmutación (12V)",
+  "Baterías",
+  "Bornes de Batería",
+  "Cables y arnés eléctrico",
+  "Alternador / motor de arranque",
+  "Sensores eléctricos",
+] as const;
 
-function subtypesForCategory(
-  categoryCode: ProductCategoryCode,
-  pairs: Array<{ labelEs: string; productType: ProductType }>,
-): SubtypeSeed[] {
-  return pairs.map((p, i) => ({
-    categoryCode,
-    labelEs: p.labelEs,
-    productType: p.productType,
-    sortOrder: (i + 1) * 10,
-  }));
+/** §7 Limpieza y varios. */
+export const GUIDE_TYPE_NAMES_LIMPIEZA = [
+  "Shampoo para Carrocería",
+  "Cera (Líquida o Pasta)",
+  "Abrillantador de Llantas / Tableros",
+  "Ambientadores",
+  "Plumillas Limpiaparabrisas",
+  "Paños de Microfibra",
+] as const;
+
+/** §8 Servicio. */
+export const GUIDE_TYPE_NAMES_SERVICIO = [
+  "Mano de Obra Cambio Aceite",
+  "Lavado Express (Solo Exterior)",
+  "Lavado Completo (Chasis, Motor y Carrocería)",
+  "Engrase General de Chasis",
+  "Limpieza de Inyectores (Laboratorio)",
+  "ABC de Frenos",
+  "Chequeo Preventivo 10 Puntos",
+] as const;
+
+function typesWithSortOrder(names: readonly string[]) {
+  return names.map((typeName, i) => ({ typeName, sortOrder: (i + 1) * 10 }));
 }
 
-/** Filas para `ProductCatalogSubtype` (subtipos ligados a categoría). */
-export const PRODUCT_CATALOG_SUBTYPE_ROWS: SubtypeSeed[] = [
-  ...subtypesForCategory("GENERAL", [{ labelEs: "Sin clasificar", productType: "GENERAL_PART" }]),
-  ...subtypesForCategory("LUBRICANTES", [
-    { labelEs: "Motor Sintético", productType: "LUBRICANT" },
-    { labelEs: "Motor Semisintético", productType: "LUBRICANT" },
-    { labelEs: "Motor Mineral", productType: "LUBRICANT" },
-    { labelEs: "Motor Diesel", productType: "LUBRICANT" },
-    { labelEs: "Caja (Manual / Valvulina)", productType: "LUBRICANT" },
-    { labelEs: "Transmisión (Automática / ATF)", productType: "LUBRICANT" },
-    { labelEs: "Corona (Diferencial)", productType: "LUBRICANT" },
-    { labelEs: "Dirección (Hidráulico)", productType: "LUBRICANT" },
-    { labelEs: "Grasa (Chasis / Rodamientos)", productType: "LUBRICANT" },
-  ]),
-  ...subtypesForCategory("FILTROS", [
-    { labelEs: "Filtro de Aceite (Blindado/Sellado)", productType: "FILTER" },
-    { labelEs: "Filtro de Aceite (Elemento/Cartucho)", productType: "FILTER" },
-    { labelEs: "Filtro de Aire (Motor)", productType: "FILTER" },
-    { labelEs: "Filtro de Aire (Cabina/AC)", productType: "FILTER" },
-    { labelEs: "Filtro de Combustible (Gasolina)", productType: "FILTER" },
-    { labelEs: "Filtro de Combustible (Diesel/Trampa)", productType: "FILTER" },
-  ]),
-  ...subtypesForCategory("ADDITIVE_CHEMICAL", [
-    { labelEs: "Limpiador de Inyectores", productType: "CHEMICAL" },
-    { labelEs: "Limpiador Interno (Engine Flush)", productType: "CHEMICAL" },
-    { labelEs: "Refrigerante / Anticongelante (G11, G12, G13)", productType: "CHEMICAL" },
-    { labelEs: "Líquido de Frenos (DOT 3, DOT 4)", productType: "CHEMICAL" },
-    { labelEs: "Limpia Parabrisas (Concentrado)", productType: "CHEMICAL" },
-    { labelEs: "Limpia Carburadores / Cuerpo de Aceleración", productType: "CHEMICAL" },
-    { labelEs: "Aflojatodo / Penetrante", productType: "CHEMICAL" },
-  ]),
-  ...subtypesForCategory("PERNOS", [
-    { labelEs: "Perno de Cárter (Tapón de Aceite)", productType: "HARDWARE" },
-    { labelEs: "Arandela de Cobre", productType: "HARDWARE" },
-    { labelEs: "Arandela de Aluminio / Goma", productType: "HARDWARE" },
-    { labelEs: "Pernos de Llanta", productType: "HARDWARE" },
-    { labelEs: "Abrazaderas Metálicas", productType: "HARDWARE" },
-    { labelEs: "Tornillería General", productType: "HARDWARE" },
-  ]),
-  ...subtypesForCategory("SPARE_PART", [
-    { labelEs: "Bujías (Cobre, Iridium, Platino)", productType: "SPARK_PLUG" },
-    { labelEs: "Pastillas de Freno", productType: "GENERAL_PART" },
-    { labelEs: "Bandas / Correas (Alternador/AC)", productType: "GENERAL_PART" },
-  ]),
-  ...subtypesForCategory("ELECTRICO", [
-    { labelEs: "Focos / Iluminación (H1, H4, H7, LED)", productType: "ELECTRICAL" },
-    { labelEs: "Fusibles Automotrices", productType: "ELECTRICAL" },
-    { labelEs: "Relés y conmutación (12V)", productType: "ELECTRICAL" },
-    { labelEs: "Baterías", productType: "ELECTRICAL" },
-    { labelEs: "Bornes de Batería", productType: "ELECTRICAL" },
-    { labelEs: "Cables y arnés eléctrico", productType: "ELECTRICAL" },
-    { labelEs: "Alternador / motor de arranque", productType: "ELECTRICAL" },
-    { labelEs: "Sensores eléctricos", productType: "ELECTRICAL" },
-  ]),
-  ...subtypesForCategory("CLEANING", [
-    { labelEs: "Shampoo para Carrocería", productType: "CHEMICAL" },
-    { labelEs: "Cera (Líquida o Pasta)", productType: "CHEMICAL" },
-    { labelEs: "Abrillantador de Llantas / Tableros", productType: "CHEMICAL" },
-    { labelEs: "Ambientadores", productType: "CHEMICAL" },
-    { labelEs: "Plumillas Limpiaparabrisas", productType: "GENERAL_PART" },
-    { labelEs: "Paños de Microfibra", productType: "GENERAL_PART" },
-  ]),
-  ...subtypesForCategory("SERVICE", [
-    { labelEs: "Mano de Obra Cambio Aceite", productType: "SERVICE" },
-    { labelEs: "Lavado Express (Solo Exterior)", productType: "SERVICE" },
-    { labelEs: "Lavado Completo (Chasis, Motor y Carrocería)", productType: "SERVICE" },
-    { labelEs: "Engrase General de Chasis", productType: "SERVICE" },
-    { labelEs: "Limpieza de Inyectores (Laboratorio)", productType: "SERVICE" },
-    { labelEs: "ABC de Frenos", productType: "SERVICE" },
-    { labelEs: "Chequeo Preventivo 10 Puntos", productType: "SERVICE" },
-  ]),
+/** §0 General: un solo tipo para surtido mixto sin rubro aún definido. */
+export const GUIDE_TYPE_NAME_GENERAL = "General" as const;
+
+export const PRODUCT_CATEGORY_ROWS: Array<{
+  categoryName: CategoryLabelEs;
+  sortOrder: number;
+  productTypes: Array<{ typeName: string; sortOrder: number }>;
+}> = [
+  {
+    categoryName: CATEGORY_LABEL_ES.general,
+    sortOrder: 5,
+    productTypes: typesWithSortOrder([GUIDE_TYPE_NAME_GENERAL]),
+  },
+  {
+    categoryName: CATEGORY_LABEL_ES.lubricantes,
+    sortOrder: 10,
+    productTypes: typesWithSortOrder(GUIDE_TYPE_NAMES_LUBRICANTES),
+  },
+  {
+    categoryName: CATEGORY_LABEL_ES.filtros,
+    sortOrder: 20,
+    productTypes: typesWithSortOrder(GUIDE_TYPE_NAMES_FILTROS),
+  },
+  {
+    categoryName: CATEGORY_LABEL_ES.pernosYFijaciones,
+    sortOrder: 30,
+    productTypes: typesWithSortOrder(GUIDE_TYPE_NAMES_PERNOS),
+  },
+  {
+    categoryName: CATEGORY_LABEL_ES.aditivos,
+    sortOrder: 40,
+    productTypes: typesWithSortOrder(GUIDE_TYPE_NAMES_ADITIVOS),
+  },
+  {
+    categoryName: CATEGORY_LABEL_ES.repuestos,
+    sortOrder: 50,
+    productTypes: typesWithSortOrder(GUIDE_TYPE_NAMES_REPUESTOS),
+  },
+  {
+    categoryName: CATEGORY_LABEL_ES.electrico,
+    sortOrder: 55,
+    productTypes: typesWithSortOrder(GUIDE_TYPE_NAMES_ELECTRICO),
+  },
+  {
+    categoryName: CATEGORY_LABEL_ES.limpieza,
+    sortOrder: 60,
+    productTypes: typesWithSortOrder(GUIDE_TYPE_NAMES_LIMPIEZA),
+  },
+  {
+    categoryName: CATEGORY_LABEL_ES.servicio,
+    sortOrder: 70,
+    productTypes: typesWithSortOrder(GUIDE_TYPE_NAMES_SERVICIO),
+  },
 ];

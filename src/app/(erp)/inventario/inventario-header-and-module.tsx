@@ -33,7 +33,7 @@ export function InventarioHeaderAndModule() {
               // Navegamos a la pantalla de alta para evitar el flujo en modal.
               router.push("/inventario/anadir-producto");
             }}
-            className="h-10 rounded-xl bg-brand-cyan px-4 py-0 text-brand-ink shadow-[0_0_24px_rgba(0,229,255,0.35)] hover:opacity-90"
+            className="erp-inventario-add-product h-10 rounded-xl bg-brand-cyan px-4 py-0 text-brand-ink shadow-[0_0_24px_rgba(0,229,255,0.35)]"
           >
             <Plus className="mr-2 h-4 w-4" strokeWidth={3} aria-hidden />
             Añadir producto

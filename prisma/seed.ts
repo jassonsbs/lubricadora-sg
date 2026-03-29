@@ -1,71 +1,133 @@
-import { IdKind, Prisma, PrismaClient, ProductType } from "@prisma/client";
+import { IdKind, Prisma, PrismaClient } from "@prisma/client";
 import { Decimal } from "@prisma/client/runtime/library";
 
-import {
-  CATEGORY_ALLOWED_TYPES,
-  PRODUCT_CATALOG_SUBTYPE_ROWS,
-  PRODUCT_CATEGORY_CODES,
-  PRODUCT_CATEGORY_LABELS,
-  PRODUCT_CATEGORY_SORT,
-  PRODUCT_TYPE_DEFINITION_ROWS,
-} from "../src/lib/product-catalog-seed-data";
+import { CATEGORY_LABEL_ES, PRODUCT_CATEGORY_ROWS } from "../src/lib/product-catalog-seed-data";
+import { profitMarginPercentDecimal } from "../src/lib/product-profit-margin";
 
 const prisma = new PrismaClient();
 
-async function ensureProductCatalog() {
-  for (const row of PRODUCT_TYPE_DEFINITION_ROWS) {
-    await prisma.productTypeDefinition.upsert({
-      where: { code: row.code },
-      create: row,
-      update: { labelEs: row.labelEs, sortOrder: row.sortOrder },
-    });
+function connectTypeProduct(
+  map: Map<string, number>,
+  categoryName: string,
+  nameTypeProduct: string,
+): Prisma.TypeProductCreateNestedOneWithoutProductsInput {
+  const id = map.get(`${categoryName}\0${nameTypeProduct}`);
+  if (id === undefined) {
+    throw new Error(`Falta TypeProduct: ${categoryName} / ${nameTypeProduct}`);
   }
-  for (const code of PRODUCT_CATEGORY_CODES) {
+  return { connect: { id } };
+}
+
+/** Categorías + tipos por categoría; devuelve mapa «nombreCategoría\0typeName» → id. */
+async function ensureProductCatalog(): Promise<Map<string, number>> {
+  // Nombres cortos de UI (variantes largas, guión corto o largo, nombre de migración antigua).
+  await prisma.$executeRaw`
+    UPDATE "TypeProduct" tp
+    SET "name_type_product" = 'Caja (Manual/Valvulina)'
+    FROM "ProductCategory" pc
+    WHERE tp."categoryId" = pc.id
+      AND pc."category_name" = 'Lubricantes'
+      AND tp."name_type_product" <> 'Caja (Manual/Valvulina)'
+      AND (
+        tp."name_type_product" LIKE 'Caja (Manual / Valvulina)%'
+        OR tp."name_type_product" = 'Caja (Manual / Valvulina)'
+      )
+  `;
+  await prisma.$executeRaw`
+    UPDATE "TypeProduct" tp
+    SET "name_type_product" = 'Transmisión (Automatica/7ATF)'
+    FROM "ProductCategory" pc
+    WHERE tp."categoryId" = pc.id
+      AND pc."category_name" = 'Lubricantes'
+      AND tp."name_type_product" <> 'Transmisión (Automatica/7ATF)'
+      AND (
+        tp."name_type_product" LIKE 'Transmisión (Automática / ATF)%'
+        OR tp."name_type_product" = 'Transmisión (Automática / ATF)'
+      )
+  `;
+
+  for (const row of PRODUCT_CATEGORY_ROWS) {
     await prisma.productCategory.upsert({
-      where: { code },
+      where: { categoryName: row.categoryName },
       create: {
-        code,
-        labelEs: PRODUCT_CATEGORY_LABELS[code],
-        sortOrder: PRODUCT_CATEGORY_SORT[code],
+        categoryName: row.categoryName,
+        sortOrder: row.sortOrder,
       },
       update: {
-        labelEs: PRODUCT_CATEGORY_LABELS[code],
-        sortOrder: PRODUCT_CATEGORY_SORT[code],
+        sortOrder: row.sortOrder,
       },
     });
   }
-  await prisma.categoryAllowedType.deleteMany({});
+
   const categories = await prisma.productCategory.findMany();
-  const idByCode = new Map(categories.map((c) => [c.code, c.id]));
-  for (const code of PRODUCT_CATEGORY_CODES) {
-    const categoryId = idByCode.get(code);
+  const idByNombre = new Map(categories.map((c) => [c.categoryName, c.id]));
+
+  for (const row of PRODUCT_CATEGORY_ROWS) {
+    const categoryId = idByNombre.get(row.categoryName);
     if (categoryId === undefined) continue;
-    for (const typeCode of CATEGORY_ALLOWED_TYPES[code]) {
-      await prisma.categoryAllowedType.create({
-        data: { categoryId, typeCode },
+    for (const pt of row.productTypes) {
+      await prisma.typeProduct.upsert({
+        where: {
+          categoryId_nameTypeProduct: { categoryId, nameTypeProduct: pt.typeName },
+        },
+        create: {
+          categoryId,
+          nameTypeProduct: pt.typeName,
+          position: pt.sortOrder,
+        },
+        update: { position: pt.sortOrder },
       });
     }
   }
 
-  for (const row of PRODUCT_CATALOG_SUBTYPE_ROWS) {
-    const categoryId = idByCode.get(row.categoryCode);
-    if (categoryId === undefined) continue;
-    await prisma.productCatalogSubtype.upsert({
+  const generalRow = PRODUCT_CATEGORY_ROWS.find(
+    (r) => r.categoryName === CATEGORY_LABEL_ES.general,
+  );
+  const generalCatId = idByNombre.get(CATEGORY_LABEL_ES.general);
+  if (generalRow !== undefined && generalCatId !== undefined) {
+    const allowed = new Set(generalRow.productTypes.map((p) => p.typeName));
+    const keeper = await prisma.typeProduct.findFirst({
+      where: { categoryId: generalCatId, nameTypeProduct: { in: [...allowed] } },
+    });
+    if (keeper === null) {
+      throw new Error(`Falta TypeProduct para categoría ${CATEGORY_LABEL_ES.general}`);
+    }
+    const stale = await prisma.typeProduct.findMany({
       where: {
-        categoryId_labelEs: { categoryId, labelEs: row.labelEs },
-      },
-      create: {
-        categoryId,
-        labelEs: row.labelEs,
-        productType: row.productType,
-        sortOrder: row.sortOrder,
-      },
-      update: {
-        productType: row.productType,
-        sortOrder: row.sortOrder,
+        categoryId: generalCatId,
+        nameTypeProduct: { notIn: [...allowed] },
       },
     });
+    if (stale.length > 0) {
+      await prisma.$executeRaw`
+        UPDATE "Product" p
+        SET "typeProductId" = alt.id
+        FROM "TypeProduct" stale
+        JOIN "ProductCategory" pc_g ON pc_g.id = stale."categoryId" AND pc_g.category_name = ${CATEGORY_LABEL_ES.general}
+        JOIN "TypeProduct" alt ON alt.name_type_product = stale.name_type_product
+        WHERE stale.name_type_product <> 'General'
+          AND p."typeProductId" = stale.id
+          AND p."categoryId" <> stale."categoryId"
+          AND alt."categoryId" = p."categoryId"
+      `;
+      await prisma.product.updateMany({
+        where: { typeProductId: { in: stale.map((s) => s.id) } },
+        data: { typeProductId: keeper.id },
+      });
+      await prisma.typeProduct.deleteMany({
+        where: { id: { in: stale.map((s) => s.id) } },
+      });
+    }
   }
+
+  const defs = await prisma.typeProduct.findMany({
+    include: { category: { select: { categoryName: true } } },
+  });
+  const map = new Map<string, number>();
+  for (const d of defs) {
+    map.set(`${d.category.categoryName}\0${d.nameTypeProduct}`, d.id);
+  }
+  return map;
 }
 
 function padSku(n: number) {
@@ -81,6 +143,7 @@ async function upsertCustomer(data: {
   email?: string | null;
   birthday?: Date | null;
   address?: string | null;
+  city?: string | null;
   customerType?: string;
 }) {
   return prisma.customer.upsert({
@@ -94,6 +157,7 @@ async function upsertCustomer(data: {
       email: data.email ?? undefined,
       birthday: data.birthday ?? undefined,
       address: data.address ?? undefined,
+      city: data.city ?? undefined,
       customerType: data.customerType ?? "Local",
     },
     update: {
@@ -104,16 +168,22 @@ async function upsertCustomer(data: {
       email: data.email ?? undefined,
       birthday: data.birthday ?? undefined,
       address: data.address ?? undefined,
+      city: data.city ?? undefined,
       customerType: data.customerType ?? undefined,
     },
   });
 }
 
 async function upsertProduct(sku: string, data: Omit<Prisma.ProductCreateInput, "sku">) {
+  const margin = profitMarginPercentDecimal(
+    data.priceExcludingTax as Decimal,
+    data.costPrice as Decimal,
+  );
+  const enriched: Omit<Prisma.ProductCreateInput, "sku"> = { ...data, profitMarginPercent: margin };
   return prisma.product.upsert({
     where: { sku },
-    create: { ...data, sku },
-    update: data,
+    create: { ...enriched, sku },
+    update: enriched,
   });
 }
 
@@ -177,10 +247,10 @@ function applyInventoryScenario(
 function lubricantSubtype(o: { useType: string; base: string }): string {
   const u = o.useType.toLowerCase();
   if (u.includes("transmisión automática")) {
-    return "Transmisión (Automática / ATF)";
+    return "Transmisión (Automatica/7ATF)";
   }
   if (u.includes("caja manual") || u.includes("valvulina")) {
-    return "Caja (Manual / Valvulina)";
+    return "Caja (Manual/Valvulina)";
   }
   if (u.includes("diferencial") || u.includes("corona")) {
     return "Corona (Diferencial)";
@@ -245,10 +315,13 @@ function hardwareSpecsString(specs: Record<string, string | number>): Record<str
 }
 
 /** 100 productos: lubricantes, filtros, bujías, químicos, ferretería, eléctrico, servicios y repuestos genéricos. */
-function buildSeedProducts(): Array<{
+function buildSeedProducts(typeDefMap: Map<string, number>): Array<{
   sku: string;
   data: Omit<Prisma.ProductCreateInput, "sku">;
 }> {
+  const td = (categoryName: string, nameTypeProduct: string) =>
+    connectTypeProduct(typeDefMap, categoryName, nameTypeProduct);
+
   const rows: Array<{ sku: string; data: Omit<Prisma.ProductCreateInput, "sku"> }> = [];
   let n = 1;
 
@@ -305,8 +378,8 @@ function buildSeedProducts(): Array<{
     add({
       name: `Aceite ${o.brand} ${o.label} ${o.viscosity} (${o.size})`,
       brand: o.brand,
-    category: { connect: { code: "LUBRICANTES" } },
-    type: ProductType.LUBRICANT,
+    category: { connect: { categoryName: CATEGORY_LABEL_ES.lubricantes } },
+    typeProduct: td(CATEGORY_LABEL_ES.lubricantes, lubricantSubtype(o)),
     isService: false,
       costPrice: new Decimal(o.cost),
       priceExcludingTax: new Decimal(o.price),
@@ -357,8 +430,8 @@ function buildSeedProducts(): Array<{
     add({
       name: f.name,
       brand: f.brand,
-    category: { connect: { code: "FILTROS" } },
-    type: ProductType.FILTER,
+    category: { connect: { categoryName: CATEGORY_LABEL_ES.filtros } },
+    typeProduct: td(CATEGORY_LABEL_ES.filtros, filterSubtype(f, f.role === "Oil" ? oilIdx : 0)),
     isService: false,
       costPrice: new Decimal(f.cost),
       priceExcludingTax: new Decimal(f.price),
@@ -394,8 +467,8 @@ function buildSeedProducts(): Array<{
     add({
       name: p.name,
       brand: p.brand,
-      category: { connect: { code: "SPARE_PART" } },
-      type: ProductType.SPARK_PLUG,
+      category: { connect: { categoryName: CATEGORY_LABEL_ES.repuestos } },
+      typeProduct: td(CATEGORY_LABEL_ES.repuestos, "Bujías (Cobre, Iridium, Platino)"),
       isService: false,
       costPrice: new Decimal(p.cost),
       priceExcludingTax: new Decimal(p.price),
@@ -513,7 +586,7 @@ function buildSeedProducts(): Array<{
       vol: "354 ml",
       price: "16.00",
       cost: "10.00",
-      subtype: "Limpiador Interno (Engine Flush)",
+      subtype: "Limpia Carburadores / Cuerpo de Aceleración",
     },
     {
       name: "Tratamiento aceite con cerámica (300 ml)",
@@ -565,8 +638,8 @@ function buildSeedProducts(): Array<{
     add({
       name: c.name,
       brand: c.brand,
-      category: { connect: { code: "ADDITIVE_CHEMICAL" } },
-      type: ProductType.CHEMICAL,
+      category: { connect: { categoryName: CATEGORY_LABEL_ES.aditivos } },
+      typeProduct: td(CATEGORY_LABEL_ES.aditivos, c.subtype),
       isService: false,
       costPrice: new Decimal(c.cost),
       priceExcludingTax: new Decimal(c.price),
@@ -585,7 +658,7 @@ function buildSeedProducts(): Array<{
     });
   });
 
-  // —— Ferretería / tornillería (10) —— categoría = ESTRUCTURAS_JSON «Pernos y fijaciones»
+  // —— Ferretería / tornillería (10) —— categoría «Pernos y Tornillería»
   const hw: Array<{
     name: string;
     brand: string;
@@ -679,8 +752,8 @@ function buildSeedProducts(): Array<{
     add({
       name: h.name,
       brand: h.brand,
-      category: { connect: { code: "PERNOS" } },
-      type: ProductType.HARDWARE,
+      category: { connect: { categoryName: CATEGORY_LABEL_ES.pernosYFijaciones } },
+      typeProduct: td(CATEGORY_LABEL_ES.pernosYFijaciones, h.subtype),
       isService: false,
       costPrice: new Decimal(h.cost),
       priceExcludingTax: new Decimal(h.price),
@@ -762,8 +835,8 @@ function buildSeedProducts(): Array<{
     add({
       name: e.name,
       brand: e.brand,
-      category: { connect: { code: "ELECTRICO" } },
-      type: ProductType.ELECTRICAL,
+      category: { connect: { categoryName: CATEGORY_LABEL_ES.electrico } },
+      typeProduct: td(CATEGORY_LABEL_ES.electrico, e.subtype),
       isService: false,
       costPrice: new Decimal(e.cost),
       priceExcludingTax: new Decimal(e.price),
@@ -802,8 +875,8 @@ function buildSeedProducts(): Array<{
     add({
       name: s.name,
     brand: "Taller",
-      category: { connect: { code: "SERVICE" } },
-    type: ProductType.SERVICE,
+      category: { connect: { categoryName: CATEGORY_LABEL_ES.servicio } },
+    typeProduct: td(CATEGORY_LABEL_ES.servicio, serviceSubtypes[i] ?? "Mano de Obra Cambio Aceite"),
     isService: true,
     costPrice: new Decimal("0"),
       priceExcludingTax: new Decimal(s.price),
@@ -813,7 +886,7 @@ function buildSeedProducts(): Array<{
     location: "—",
       barcode: `779${String(3020000000 + i)}`,
       attributes: {
-        subtype: serviceSubtypes[i] ?? "Servicio",
+        subtype: serviceSubtypes[i] ?? "Mano de Obra Cambio Aceite",
       } satisfies Prisma.InputJsonValue,
     });
   });
@@ -829,8 +902,8 @@ function buildSeedProducts(): Array<{
       add({
         name: g.name,
         brand: g.brand,
-        category: { connect: { code: "CLEANING" } },
-        type: ProductType.GENERAL_PART,
+        category: { connect: { categoryName: CATEGORY_LABEL_ES.limpieza } },
+        typeProduct: td(CATEGORY_LABEL_ES.limpieza, "Shampoo para Carrocería"),
         isService: false,
         costPrice: new Decimal(g.cost),
         priceExcludingTax: new Decimal(g.price),
@@ -853,8 +926,11 @@ function buildSeedProducts(): Array<{
     add({
       name: g.name,
       brand: g.brand,
-      category: { connect: { code: "SPARE_PART" } },
-      type: ProductType.GENERAL_PART,
+      category: { connect: { categoryName: CATEGORY_LABEL_ES.repuestos } },
+      typeProduct: td(
+        CATEGORY_LABEL_ES.repuestos,
+        i === 0 ? "Pastillas de Freno" : "Bandas / Correas (Alternador/AC)",
+      ),
       isService: false,
       costPrice: new Decimal(g.cost),
       priceExcludingTax: new Decimal(g.price),
@@ -945,8 +1021,9 @@ function buildCustomers() {
     const day = 1 + (i % 28);
     const birthday = withBirth ? new Date(Date.UTC(year, month - 1, day)) : null;
 
+    const cityName = CITIES[i % CITIES.length]!;
     const address = withAddress
-      ? `${STREETS[i % STREETS.length]} N${100 + (i % 900)}, ${CITIES[i % CITIES.length]}`
+      ? `${STREETS[i % STREETS.length]} N${100 + (i % 900)}`
       : null;
 
     const email = withEmail
@@ -964,6 +1041,7 @@ function buildCustomers() {
       email,
       birthday,
       address,
+      city: cityName,
       customerType: types[i % types.length],
     });
   }
@@ -972,8 +1050,8 @@ function buildCustomers() {
 }
 
 async function main() {
-  await ensureProductCatalog();
-  const products = buildSeedProducts();
+  const typeDefMap = await ensureProductCatalog();
+  const products = buildSeedProducts(typeDefMap);
   for (let i = 0; i < products.length; i++) {
     const { sku, data } = products[i]!;
     await upsertProduct(sku, applyInventoryScenario(i, data));

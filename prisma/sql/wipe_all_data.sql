@@ -15,6 +15,8 @@ TRUNCATE TABLE
   "Product"
 RESTART IDENTITY CASCADE;
 
-TRUNCATE TABLE "CategoryAllowedType" RESTART IDENTITY CASCADE;
+-- Catálogos referenciados por CarModelMaster (vacío tras el bloque anterior).
+TRUNCATE TABLE "Brand", "ViscosityGrade", "BrakeFluidSpec" RESTART IDENTITY CASCADE;
+
+TRUNCATE TABLE "TypeProduct" RESTART IDENTITY CASCADE;
 TRUNCATE TABLE "ProductCategory" RESTART IDENTITY CASCADE;
-TRUNCATE TABLE "ProductTypeDefinition" RESTART IDENTITY CASCADE;

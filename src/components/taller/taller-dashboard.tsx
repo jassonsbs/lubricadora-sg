@@ -251,7 +251,8 @@ export function TallerDashboard({
               <div>
                 <dt className="text-brand-silver/60">Vehículo</dt>
                 <dd className="text-brand-paper">
-                  {searchResult.vehicle.modelMaster.brand} {searchResult.vehicle.modelMaster.model}
+                  {searchResult.vehicle.modelMaster.brandName}{" "}
+                  {searchResult.vehicle.modelMaster.model}
                 </dd>
               </div>
               <div>
@@ -267,9 +268,8 @@ export function TallerDashboard({
                 <dt className="text-brand-silver/60">Combustible / años catálogo</dt>
                 <dd className="text-brand-paper">
                   {fuelTypeLabel(searchResult.vehicle.modelMaster.fuelType)}
-                  {searchResult.vehicle.modelMaster.yearStart != null &&
-                  searchResult.vehicle.modelMaster.yearEnd != null
-                    ? ` · ${searchResult.vehicle.modelMaster.yearStart}–${searchResult.vehicle.modelMaster.yearEnd}`
+                  {searchResult.vehicle.modelMaster.yearRangeLabel !== "—"
+                    ? ` · ${searchResult.vehicle.modelMaster.yearRangeLabel}`
                     : ""}
                 </dd>
               </div>
@@ -285,12 +285,23 @@ export function TallerDashboard({
               <div>
                 <dt className="text-brand-silver/60">Fluidos (10 puntos)</dt>
                 <dd className="text-xs text-brand-silver/90">
-                  Refri: {searchResult.vehicle.modelMaster.coolantType ?? "—"} · Frenos:{" "}
-                  {searchResult.vehicle.modelMaster.brakeFluidType ?? "—"} · Caja:{" "}
+                  Aceite (visc.): {searchResult.vehicle.modelMaster.viscosityCode} · Refri:{" "}
+                  {searchResult.vehicle.modelMaster.coolantType ?? "—"} · Frenos:{" "}
+                  {searchResult.vehicle.modelMaster.brakeFluidCode ?? "—"} · Caja:{" "}
                   {searchResult.vehicle.modelMaster.transmissionFluidType ?? "—"} · Diferencial:{" "}
                   {searchResult.vehicle.modelMaster.differentialFluidType ?? "—"}
                 </dd>
               </div>
+              {(searchResult.vehicle.modelMaster.sparkPlugReference ||
+                searchResult.vehicle.modelMaster.batteryGroupSize) && (
+                <div>
+                  <dt className="text-brand-silver/60">Bujía / batería</dt>
+                  <dd className="text-xs text-brand-silver/90">
+                    Bujía: {searchResult.vehicle.modelMaster.sparkPlugReference ?? "—"} · Grupo batería:{" "}
+                    {searchResult.vehicle.modelMaster.batteryGroupSize ?? "—"}
+                  </dd>
+                </div>
+              )}
               {searchResult.vehicle.modelMaster.technicalNotes && (
                 <div className="sm:col-span-2">
                   <dt className="text-brand-silver/60">Notas técnicas (SOP)</dt>

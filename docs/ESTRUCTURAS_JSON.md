@@ -54,7 +54,7 @@ Campos del modal:
 - `oemCode`
 - `crossReference`
 
-#### `Product.category = "Pernos y fijaciones"`
+#### `Product.category = "Pernos y Tornillería"`
 
 ```json
 {
@@ -73,7 +73,7 @@ Campos del modal:
 - `grade`
 - `headType`
 
-#### `Product.category = "Aditivos"`
+#### `Product.category = "Aditivos y Químicos"`
 
 ```json
 {

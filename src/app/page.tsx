@@ -10,7 +10,7 @@ export default function Home() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-white text-brand-inkStrong antialiased">
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 pb-16 pt-20 sm:px-8 sm:pb-24 sm:pt-24">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 pb-16 pt-20 sm:px-8 sm:pb-24 sm:pt-24">
         <div className="text-center">
           <h1 className="sr-only">Lubricadora San Gabriel</h1>
           <div className="flex flex-col items-center gap-0">
@@ -31,7 +31,9 @@ export default function Home() {
           </div>
         </div>
 
-        <HomeActionCards />
+        <section className="mt-12 w-full">
+          <HomeActionCards />
+        </section>
       </main>
 
       <footer className="border-t border-slate-100 py-6 text-center">

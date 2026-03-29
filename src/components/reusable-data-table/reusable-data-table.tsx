@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +31,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
+/** Basado en el patrón `ReusableDataTable` de XMART_BACKOFFICE (TanStack Table + paginación en servidor). */
+export const DATA_TABLE_CONTROL_BORDER_CLASSES =
+  "h-10 rounded-xl border border-slate-200/90 bg-white shadow-sm outline-none " +
+  "transition-[border-color,box-shadow,background-color] duration-150 ease-out " +
+  "hover:border-slate-300 hover:bg-slate-50/90 " +
+  "focus:border-slate-300 focus:bg-white focus:ring-2 focus:ring-primary/20";
+
+/**
+ * `<summary>` «Filtros» / «Columnas» en barra compacta: mismos bordes y volumen que el `Button`
+ * secondary de Exportar/Refrescar (`border-slate-200/90`, `bg-white`, `shadow-sm`).
+ */
+export const DATA_TABLE_TOOLBAR_SUMMARY_INVENTORY_DENSE =
+  "list-none flex h-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-white px-3 text-sm font-semibold text-brand-ink shadow-sm outline-none " +
+  "transition-all duration-150 ease-out " +
+  "hover:border-slate-300 hover:bg-slate-50 active:scale-[0.95] active:bg-slate-100/90 " +
+  "focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:ring-offset-2 " +
+  "[&::-webkit-details-marker]:hidden";
 
 function columnVisibilityMenuLabel<TData>(column: Column<TData, unknown>): string {
   const meta = column.columnDef.meta as { headerLabel?: string } | undefined;
@@ -59,7 +77,8 @@ function ColumnVisibilityMenu<TData>({
     );
 
   return (
-    <div className="absolute right-0 top-full z-20 mt-2 w-64 rounded-xl border border-slate-200/90 bg-white p-2 shadow-lg">
+    <div className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[min(100vw-1.5rem,18rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+      <p className="mb-2 text-xs font-medium text-brand-inkMuted">Visibilidad de columnas</p>
       <div className="max-h-[min(60vh,320px)] space-y-0.5 overflow-y-auto pr-0.5">
         {menuColumns.map((column) => {
           const label = columnVisibilityMenuLabel(column);
@@ -67,24 +86,31 @@ function ColumnVisibilityMenu<TData>({
           return (
             <label
               key={column.id}
-              className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg border-l-2 border-l-transparent py-2 pl-3 pr-2 text-sm text-brand-inkStrong transition-colors hover:border-l-primary hover:bg-[#00F2FF]/10"
             >
               <input
                 type="checkbox"
-                className="h-4 w-4 shrink-0 rounded border-slate-300"
+                className={[
+                  "h-[1.125rem] w-[1.125rem] shrink-0 cursor-pointer rounded-[5px] border border-slate-300 bg-white",
+                  "accent-slate-700 transition-[border-color,box-shadow]",
+                  "hover:border-slate-400",
+                  "focus:outline-none focus-visible:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-900/8 focus-visible:ring-offset-2",
+                ].join(" ")}
                 checked={column.getIsVisible()}
                 onChange={(e) => column.toggleVisibility(!!e.target.checked)}
               />
-              <span className="min-w-0 truncate">{label}</span>
+              <span className="min-w-0 flex-1 truncate font-medium leading-snug text-brand-ink">
+                {label}
+              </span>
             </label>
           );
         })}
       </div>
       {onResetDefaults ? (
-        <div className="mt-2 border-t border-slate-100 pt-2">
+        <div className="mt-3 border-t border-slate-200 pt-3">
           <button
             type="button"
-            className="w-full rounded-lg px-2 py-1.5 text-left text-sm font-medium text-slate-900 hover:bg-slate-50"
+            className="w-full rounded-xl border-l-2 border-l-transparent py-2 pl-3 pr-2 text-left text-sm font-semibold text-brand-inkStrong transition-colors hover:border-l-primary hover:bg-[#00F2FF]/10"
             onClick={onResetDefaults}
           >
             Restablecer columnas
@@ -123,12 +149,16 @@ function ColumnVisibilityDetails<TData>({
 
   const summaryClass =
     summaryVariant === "inventoryDense"
-      ? "list-none flex h-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50/50 px-3 text-sm font-semibold text-slate-600 shadow-none transition-[color,box-shadow,opacity] hover:border-slate-300 [&::-webkit-details-marker]:hidden"
-      : "list-none flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-white p-0 text-sm font-semibold text-slate-700 shadow-sm transition-[color,box-shadow,opacity] hover:border-slate-300 sm:w-auto sm:px-3 sm:py-0 [&::-webkit-details-marker]:hidden";
+      ? DATA_TABLE_TOOLBAR_SUMMARY_INVENTORY_DENSE
+      : "list-none flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200/90 bg-white p-0 text-sm font-semibold text-slate-700 shadow-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-out hover:border-primary/35 hover:bg-[#00F2FF]/10 hover:text-brand-inkStrong sm:w-auto sm:px-3 sm:py-0 [&::-webkit-details-marker]:hidden";
 
   return (
     <details ref={detailsRef} className="relative">
-      <summary className={summaryClass} aria-label="Columnas">
+      <summary
+        className={summaryClass}
+        aria-label="Columnas"
+        title={summaryVariant === "inventoryDense" ? "Mostrar u ocultar columnas" : "Columnas"}
+      >
         {summaryVariant === "inventoryDense" ? (
           <>
             <SlidersHorizontal className="mr-2 shrink-0" size={20} strokeWidth={1.75} />
@@ -149,9 +179,54 @@ function ColumnVisibilityDetails<TData>({
   );
 }
 
-/** Basado en el patrón `ReusableDataTable` de XMART_BACKOFFICE (TanStack Table + paginación en servidor). */
-export const DATA_TABLE_CONTROL_BORDER_CLASSES =
-  "h-10 rounded-xl border border-slate-200/90 shadow-sm transition-shadow hover:border-slate-300 focus:border-slate-300 focus:ring-2 focus:ring-primary/20 outline-none";
+/** Anterior / Siguiente en la paginación del pie de tabla. */
+const PAGINATION_STEP_BUTTON_CLASSES =
+  "flex h-9 cursor-pointer items-center gap-2 rounded-[8px] border border-transparent px-3 text-[13px] font-semibold text-[#64748b] outline-none " +
+  "transition-[color,background-color,border-color] duration-150 ease-out " +
+  "hover:border-slate-200/80 hover:bg-slate-100 hover:text-slate-900 hover:[&_svg]:text-slate-600 " +
+  "active:bg-slate-200/60 active:border-slate-200/70 " +
+  "disabled:cursor-not-allowed disabled:opacity-50 " +
+  "disabled:hover:border-transparent disabled:hover:bg-transparent disabled:hover:text-[#64748b] disabled:hover:[&_svg]:text-[#94a3b8]";
+
+/**
+ * Clases del `<button>` ícono (Exportar / Refrescar) en la barra de `ReusableDataTable`.
+ * El contenedor usa `erp-toolbar-icon-wrap`; el hover cyan forzado está en `globals.css`.
+ */
+export const DATA_TABLE_TOOLBAR_ICON_BUTTON_CLASSES =
+  "h-10 w-10 shrink-0 overflow-visible rounded-xl p-0 shadow-sm outline-none " +
+  "focus-visible:!ring-2 focus-visible:!ring-primary/35 focus-visible:!ring-offset-2 " +
+  "active:scale-[0.95]";
+
+const toolbarIconClassName = "shrink-0 text-brand-ink";
+
+function ToolbarIconTooltipButton({
+  ariaLabel,
+  tooltip,
+  onClick,
+  children,
+}: {
+  ariaLabel: string;
+  tooltip: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="erp-toolbar-icon-wrap">
+      <Button
+        variant="secondary"
+        className={DATA_TABLE_TOOLBAR_ICON_BUTTON_CLASSES}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        title={tooltip}
+      >
+        {children}
+      </Button>
+      <span className="erp-toolbar-icon-tip" role="tooltip">
+        {tooltip}
+      </span>
+    </div>
+  );
+}
 
 export interface ServerPaginationConfig {
   enabled: boolean;
@@ -191,6 +266,11 @@ export type ReusableDataTableProps<TData> = {
   loadingVariant?: "overlay" | "skeletonBody";
   /** Filas esqueleto cuando `loadingVariant === "skeletonBody"` (por defecto: `pageSize` del servidor). */
   skeletonRowCount?: number;
+  /**
+   * Forma del esqueleto del cuerpo: `mensualistas` imita placa + bloques de texto + fila de botones (garaje).
+   * Por defecto / `inventory`: barras genéricas orientadas a inventario (última columna ícono).
+   */
+  skeletonMirror?: "inventory" | "mensualistas";
   /**
    * Acción opcional usada por el botón "Exportar" en la barra superior.
    * Si no se provee, el botón no se muestra.
@@ -236,12 +316,14 @@ export function ReusableDataTable<TData>({
   toolbarVariant = "default",
   loadingVariant = "overlay",
   skeletonRowCount,
+  skeletonMirror = "inventory",
   onExport,
   enableClearSearch = true,
   onRefresh,
   enableColumnVisibility = true,
   initialColumnVisibility,
 }: ReusableDataTableProps<TData>) {
+  const rowsPerPageLabelId = useId();
   const pageCount = Math.max(
     1,
     Math.ceil(serverPagination.totalCount / serverPagination.pageSize) || 1,
@@ -339,9 +421,9 @@ export function ReusableDataTable<TData>({
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               {serverSearch?.enabled ? (
-                <div className="relative w-[400px] max-w-[400px]">
+                <div className="group/search relative w-[400px] max-w-[400px]">
                   <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-hover/search:text-slate-500 group-focus-within/search:text-slate-600"
                     strokeWidth={1.75}
                     aria-hidden
                   />
@@ -350,14 +432,15 @@ export function ReusableDataTable<TData>({
                     value={serverSearch.value}
                     onChange={(e) => serverSearch.onChange(e.target.value)}
                     placeholder={serverSearch.placeholder ?? "Buscar…"}
-                    className={`${DATA_TABLE_CONTROL_BORDER_CLASSES} w-full bg-white pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400`}
+                    autoComplete="off"
+                    className={`${DATA_TABLE_CONTROL_BORDER_CLASSES} w-full pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400`}
                     aria-label="Buscar en la tabla"
                   />
                 </div>
               ) : null}
 
               {toolbarExtras ? (
-                <div className="flex items-center gap-3 flex-shrink-0">{toolbarExtras}</div>
+                <div className="flex shrink-0 items-center gap-3">{toolbarExtras}</div>
               ) : null}
 
               {enableClearSearch && hasSearchText ? (
@@ -373,7 +456,7 @@ export function ReusableDataTable<TData>({
               ) : null}
             </div>
 
-            <div className="flex items-center gap-3 flex-shrink-0">
+            <div className="flex shrink-0 items-center gap-3">
               {enableColumnVisibility ? (
                 <ColumnVisibilityDetails
                   table={table}
@@ -383,25 +466,23 @@ export function ReusableDataTable<TData>({
               ) : null}
 
               {onExport ? (
-                <Button
-                  variant="secondary"
-                  className={`${DATA_TABLE_CONTROL_BORDER_CLASSES} w-10 p-0 px-0 py-0`}
+                <ToolbarIconTooltipButton
+                  ariaLabel="Exportar"
+                  tooltip="Exportar a CSV"
                   onClick={onExport}
-                  aria-label="Exportar"
                 >
-                  <Download className="shrink-0" size={20} strokeWidth={1.75} />
-                </Button>
+                  <Download className={toolbarIconClassName} size={20} strokeWidth={1.75} />
+                </ToolbarIconTooltipButton>
               ) : null}
 
               {onRefresh ? (
-                <Button
-                  variant="secondary"
-                  className={`${DATA_TABLE_CONTROL_BORDER_CLASSES} w-10 p-0 px-0 py-0`}
+                <ToolbarIconTooltipButton
+                  ariaLabel="Refrescar"
+                  tooltip="Refrescar listado"
                   onClick={onRefresh}
-                  aria-label="Refrescar"
                 >
-                  <RefreshCcw className="shrink-0" size={20} strokeWidth={1.75} />
-                </Button>
+                  <RefreshCcw className={toolbarIconClassName} size={20} strokeWidth={1.75} />
+                </ToolbarIconTooltipButton>
               ) : null}
             </div>
           </div>
@@ -409,9 +490,9 @@ export function ReusableDataTable<TData>({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 flex-1 items-center gap-2 flex-wrap sm:flex-nowrap sm:overflow-x-auto">
               {serverSearch?.enabled ? (
-                <div className="relative w-full max-w-[340px] sm:min-w-[320px]">
+                <div className="group/search relative w-full max-w-[340px] sm:min-w-[320px]">
                   <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-hover/search:text-slate-500 group-focus-within/search:text-slate-600"
                     strokeWidth={1.75}
                     aria-hidden
                   />
@@ -420,7 +501,8 @@ export function ReusableDataTable<TData>({
                     value={serverSearch.value}
                     onChange={(e) => serverSearch.onChange(e.target.value)}
                     placeholder={serverSearch.placeholder ?? "Buscar…"}
-                    className={`${DATA_TABLE_CONTROL_BORDER_CLASSES} w-full bg-white pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400`}
+                    autoComplete="off"
+                    className={`${DATA_TABLE_CONTROL_BORDER_CLASSES} w-full pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400`}
                     aria-label="Buscar en la tabla"
                   />
                 </div>
@@ -445,7 +527,7 @@ export function ReusableDataTable<TData>({
               ) : null}
             </div>
 
-            <div className="flex items-center gap-2 sm:justify-end flex-shrink-0">
+            <div className="flex shrink-0 items-center gap-2 sm:justify-end">
               {enableColumnVisibility ? (
                 <ColumnVisibilityDetails
                   table={table}
@@ -523,6 +605,65 @@ export function ReusableDataTable<TData>({
                         const isLast = colIdx === n - 1;
                         const isCenterish =
                           colIdx > 0 && colIdx < n - 1 && (col.id === "stockStatus" || col.id === "stock");
+
+                        if (skeletonMirror === "mensualistas") {
+                          const pulse = "rounded-md bg-slate-200/75 animate-pulse";
+                          const pulseSoft = "rounded-md bg-slate-200/60 animate-pulse";
+                          let inner: ReactNode;
+                          switch (col.id) {
+                            case "plate":
+                              inner = (
+                                <div
+                                  className={`h-4 w-[5.5rem] max-w-full ${pulse}`}
+                                  aria-hidden
+                                />
+                              );
+                              break;
+                            case "customer":
+                              inner = (
+                                <div className="space-y-2 py-0.5" aria-hidden>
+                                  <div className={`h-3.5 w-[min(100%,11rem)] ${pulse}`} />
+                                  <div className={`h-3 w-[min(100%,14rem)] ${pulseSoft}`} />
+                                </div>
+                              );
+                              break;
+                            case "vehicle":
+                              inner = (
+                                <div className="space-y-2 py-0.5" aria-hidden>
+                                  <div className={`h-3 w-[min(100%,10rem)] ${pulse}`} />
+                                  <div className={`h-3 w-[min(100%,8rem)] ${pulseSoft}`} />
+                                </div>
+                              );
+                              break;
+                            case "vigencia":
+                              inner = (
+                                <div className="space-y-2 py-0.5" aria-hidden>
+                                  <div className={`h-3.5 w-24 max-w-full ${pulse}`} />
+                                  <div className={`h-3 w-36 max-w-full ${pulseSoft}`} />
+                                </div>
+                              );
+                              break;
+                            case "actions":
+                              inner = (
+                                <div className="flex flex-wrap gap-2" aria-hidden>
+                                  <div className="h-8 w-[4.75rem] shrink-0 rounded-xl bg-slate-200/75 animate-pulse" />
+                                  <div className="h-8 w-[5.25rem] shrink-0 rounded-xl bg-slate-200/75 animate-pulse" />
+                                  <div className="h-8 w-[4.5rem] shrink-0 rounded-xl bg-emerald-200/70 animate-pulse" />
+                                </div>
+                              );
+                              break;
+                            default:
+                              inner = (
+                                <div className={`h-4 w-24 max-w-full ${pulse}`} aria-hidden />
+                              );
+                          }
+                          return (
+                            <TableCell key={`sk-cell-${rowIdx}-${col.id}`}>
+                              {inner}
+                            </TableCell>
+                          );
+                        }
+
                         return (
                           <TableCell key={`sk-cell-${rowIdx}-${col.id}`}>
                             <div
@@ -531,7 +672,7 @@ export function ReusableDataTable<TData>({
                                   ? "h-4 max-w-[min(100%,280px)] rounded-md bg-slate-200/75 animate-pulse"
                                   : isLast
                                     ? "mx-auto h-8 w-8 rounded-xl bg-slate-200/75 animate-pulse"
-                                    : `h-4 w-20 rounded-md bg-slate-200/75 animate-pulse ${isCenterish ? "mx-auto" : col.id === "price" ? "ml-auto" : ""}`
+                                    : `h-4 w-20 rounded-md bg-slate-200/75 animate-pulse ${isCenterish ? "mx-auto" : col.id === "price" || col.id === "profitMarginPercent" ? "ml-auto" : ""}`
                               }
                             />
                           </TableCell>
@@ -593,9 +734,9 @@ export function ReusableDataTable<TData>({
                 onClick={() => serverPagination.onPageChange(currentPage - 1)}
                 disabled={!canPrev || isLoading}
                 aria-label="Anterior"
-                className="flex h-9 items-center gap-2 rounded-[8px] px-3 text-[13px] font-semibold text-[#64748b] transition-colors hover:bg-[#f1f5f9] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+                className={PAGINATION_STEP_BUTTON_CLASSES}
               >
-                <ChevronLeft className="h-4 w-4 text-[#94a3b8]" strokeWidth={2} />
+                <ChevronLeft className="h-4 w-4 shrink-0 text-[#94a3b8] transition-colors" strokeWidth={2} />
                 <span>Anterior</span>
               </button>
 
@@ -620,10 +761,10 @@ export function ReusableDataTable<TData>({
                       type="button"
                       onClick={() => serverPagination.onPageChange(item)}
                       aria-current={isActive ? "page" : undefined}
-                      className={`flex h-9 w-9 items-center justify-center rounded-[8px] text-[14px] font-semibold transition-colors ${
+                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] text-[14px] font-semibold transition-colors ${
                         isActive
-                          ? "bg-[#00E5FF] text-white"
-                          : "bg-transparent text-[#64748b] hover:bg-[#f1f5f9]"
+                          ? "bg-[#00E5FF] text-white hover:brightness-110 active:brightness-95"
+                          : "bg-transparent text-[#64748b] hover:bg-[#f1f5f9] hover:text-slate-900 active:bg-slate-200/60"
                       } ${isLoading ? "cursor-not-allowed opacity-60" : ""}`}
                       disabled={isLoading}
                     >
@@ -638,20 +779,31 @@ export function ReusableDataTable<TData>({
                 onClick={() => serverPagination.onPageChange(currentPage + 1)}
                 disabled={!canNext || isLoading}
                 aria-label="Siguiente"
-                className="flex h-9 items-center gap-2 rounded-[8px] px-3 text-[13px] font-semibold text-[#64748b] transition-colors hover:bg-[#f1f5f9] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+                className={PAGINATION_STEP_BUTTON_CLASSES}
               >
                 <span>Siguiente</span>
-                <ChevronRight className="h-4 w-4 text-[#94a3b8]" strokeWidth={2} />
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#94a3b8] transition-colors" strokeWidth={2} />
               </button>
             </>
           </div>
 
-          <div className="flex flex-1 justify-end items-center">
-            <label className="flex items-center gap-2 text-[13px] text-slate-600">
-              <span className="hidden sm:inline">Filas</span>
+          <div className="flex flex-1 items-center justify-end">
+            {/*
+              No usar <label> envolviendo <details>: HTML inválido y el navegador puede
+              reordenar el DOM → error de hidratación (servidor vs cliente).
+            */}
+            <div
+              className="flex items-center gap-2 text-[13px] text-slate-600"
+              role="group"
+              aria-label="Filas por página"
+            >
+              <span className="hidden sm:inline" id={rowsPerPageLabelId}>
+                Filas
+              </span>
               <details className="relative" ref={rowsPageSizeDetailsRef}>
                 <summary
-                  className="list-none flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[12px] border border-[#E2E8F0] bg-white px-3 text-[13px] text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-primary/20 [&::-webkit-details-marker]:hidden"
+                  className="list-none flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[12px] border border-[#E2E8F0] bg-white px-3 text-[13px] text-slate-800 outline-none transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-primary/20 [&::-webkit-details-marker]:hidden"
+                  aria-labelledby={rowsPerPageLabelId}
                   aria-label="Filas por página"
                 >
                   <span className="tabular-nums">{serverPagination.pageSize}</span>
@@ -681,7 +833,7 @@ export function ReusableDataTable<TData>({
                   })}
                 </div>
               </details>
-            </label>
+            </div>
           </div>
         </div>
       </div>

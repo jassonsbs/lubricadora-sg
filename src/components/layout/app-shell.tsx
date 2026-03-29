@@ -1,17 +1,22 @@
 "use client";
 
-import { GeistSans } from "geist/font/sans";
 import {
   Bell,
+  CircleDollarSign,
   CalendarClock,
   ChevronRight,
   ClipboardList,
   Droplets,
+  QrCode,
   LayoutDashboard,
   Menu,
+  Car,
+  Layers,
   Package,
   Settings,
   Users,
+  UserRound,
+  BarChart3,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -32,17 +37,29 @@ type NavItem = {
   badgeText?: string;
 };
 
-const navItems: NavItem[] = [
+const erpNavItems: NavItem[] = [
   { href: "/dashboard", label: "Inicio", icon: LayoutDashboard, paused: false },
-  { href: "/clientes", label: "Clientes", icon: Users, paused: false },
+  { href: "/clientes", label: "Clientes", icon: Users, paused: false, badgeText: "Nuevo" },
   { href: "/inventario", label: "Inventario", icon: Package, paused: false, badgeText: "Nuevo" },
+  { href: "/vehiculos", label: "Vehículos", icon: Car, paused: false },
+  { href: "/modelos", label: "Catálogo de modelos", icon: Layers, paused: false },
   { href: "/turnos", label: "Gestión de pozos", icon: CalendarClock, paused: TURNOS_MODULE_PAUSED },
   { href: "/taller", label: "Órdenes de taller", icon: ClipboardList, paused: false },
-  { href: "/configuracion", label: "Configuración", icon: Settings, paused: false },
+  { href: "/garaje/recepcion", label: "Garaje", icon: QrCode, paused: false },
+];
+
+const garageNavItems: NavItem[] = [
+  { href: "/garaje", label: "Dashboard garaje", icon: LayoutDashboard, paused: false },
+  { href: "/garaje/recepcion", label: "Recepción", icon: QrCode, paused: false },
+  { href: "/garaje/salida-cobro", label: "Salida y cobro", icon: CircleDollarSign, paused: false },
+  { href: "/garaje/patio", label: "Vehículos en patio", icon: Car, paused: false },
+  { href: "/garaje/mensualistas", label: "Mensualistas", icon: UserRound, paused: false },
+  { href: "/garaje/reportes", label: "Reportes", icon: BarChart3, paused: false },
+  { href: "/garaje/configuracion", label: "Configuración garaje", icon: Settings, paused: false },
 ];
 
 function navActive(pathname: string, href: string): boolean {
-  if (href === "/dashboard") return pathname === "/dashboard";
+  if (href === "/dashboard" || href === "/garaje") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -50,19 +67,38 @@ const SEGMENT_LABEL: Record<string, string> = {
   dashboard: "Inicio",
   clientes: "Clientes",
   inventario: "Inventario",
+  vehiculos: "Vehículos",
+  modelos: "Catálogo de modelos",
   turnos: "Gestión de pozos",
   taller: "Órdenes de taller",
+  garaje: "Garaje",
+  recepcion: "Recepción",
+  "salida-cobro": "Salida y cobro",
+  patio: "Vehículos en patio",
+  mensualistas: "Mensualistas",
+  reportes: "Reportes",
+  configuracion: "Configuración",
   configuracion: "Configuración",
   "checklist-10": "Checklist 10",
-  editar: "Editar producto",
 };
 
-/** Evita mostrar el id numérico crudo en el breadcrumb (`/inventario/42`). */
+/** Evita mostrar el id numérico crudo en el breadcrumb (`/inventario/42`, `/clientes/5`). */
 const NUMERIC_ID_SEGMENT_RE = /^\d+$/;
 
-function formatSegmentLabel(segment: string): string {
+function formatSegmentLabel(segment: string, parts: string[], index: number): string {
+  const parent = parts[index - 1];
+  if (parent === "vehiculos" && segment !== "editar") {
+    return "Ficha del vehículo";
+  }
   if (NUMERIC_ID_SEGMENT_RE.test(segment)) {
-    return "Ficha del producto";
+    if (parent === "clientes") return "Ficha del cliente";
+    if (parent === "inventario") return "Ficha del producto";
+    return "Detalle";
+  }
+  if (segment === "editar") {
+    const grandparent = parts[index - 2];
+    if (grandparent === "clientes") return "Editar cliente";
+    if (grandparent === "inventario") return "Editar producto";
   }
   return (
     SEGMENT_LABEL[segment] ??
@@ -90,7 +126,7 @@ function breadcrumbsForPath(pathname: string): Crumb[] {
     acc += `/${parts[i]}`;
     const isLast = i === parts.length - 1;
     out.push({
-      label: formatSegmentLabel(parts[i]),
+      label: formatSegmentLabel(parts[i], parts, i),
       href: isLast ? null : acc,
     });
   }
@@ -194,15 +230,17 @@ function NavLink({
   );
 }
 
-export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) {
+export function AppShell({
+  children,
+  mode = "erp",
+}: Readonly<{ children: React.ReactNode; mode?: "erp" | "garaje" }>) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const configActive = navActive(pathname, "/configuracion");
+  const navItems = mode === "garaje" ? garageNavItems : erpNavItems;
 
   return (
-    <div
-      className={`${GeistSans.className} relative min-h-screen bg-white text-brand-inkStrong antialiased`}
-    >
+    <div className="relative min-h-screen bg-white text-brand-inkStrong antialiased">
       {mobileOpen ? (
         <button
           type="button"
@@ -224,11 +262,15 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
             onClick={() => setMobileOpen(false)}
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80">
-              <Droplets className="h-6 w-6 text-cian-electrico" strokeWidth={1.75} />
+              {mode === "garaje" ? (
+                <Car className="h-6 w-6 text-cian-electrico" strokeWidth={1.75} />
+              ) : (
+                <Droplets className="h-6 w-6 text-cian-electrico" strokeWidth={1.75} />
+              )}
             </span>
             <div className="min-w-0 leading-none">
               <p className="text-base font-semibold tracking-tight text-brand-inkStrong">
-                Lubricadora
+                {mode === "garaje" ? "Garaje" : "Lubricadora"}
               </p>
               <p className="-mt-1.5 text-sm font-medium tracking-wide text-brand-inkMuted">
                 San Gabriel

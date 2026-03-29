@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 
-import { PRODUCT_TYPE_LABEL } from "@/lib/product-ui";
 import { getProductForView } from "@/services/inventario.service";
 
 import { ProductoVerView } from "./producto-ver-view";
@@ -15,7 +14,7 @@ export async function generateMetadata({ params }: PageProps) {
   }
   return {
     title: `${p.name} · Ver · Inventario · Lubricadora San Gabriel`,
-    description: `Ficha: ${p.name} · ${p.category} · ${PRODUCT_TYPE_LABEL[p.type]}`,
+    description: `Ficha: ${p.name} · ${p.category} · ${p.typeName}`,
   };
 }
 

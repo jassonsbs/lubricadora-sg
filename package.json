@@ -3,17 +3,26 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "prisma generate && next dev -p 3000",
-    "build": "prisma generate && next build",
+    "dev": "prisma generate && prisma generate --schema prisma/garage/schema.prisma && next dev -p 3000",
+    "build": "prisma generate && prisma generate --schema prisma/garage/schema.prisma && next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "prisma generate",
+    "clean:cache": "rm -rf .next .turbo out build dist .vercel coverage .nyc_output .eslintcache .parcel-cache .swc node_modules/.cache node_modules/.vite node_modules/.esbuild node_modules/.swc && rm -f tsconfig.tsbuildinfo",
+    "postinstall": "prisma generate && prisma generate --schema prisma/garage/schema.prisma",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
+    "db:garage:generate": "prisma generate --schema prisma/garage/schema.prisma",
+    "db:garage:push": "prisma db push --schema prisma/garage/schema.prisma",
+    "db:garage:migrate:dev": "prisma migrate dev --schema prisma/garage/schema.prisma",
+    "db:garage:migrate:deploy": "prisma migrate deploy --schema prisma/garage/schema.prisma",
+    "db:garage:studio": "prisma studio --schema prisma/garage/schema.prisma --port 5557",
+    "db:garage:seed": "tsx prisma/garage/seed.ts",
+    "db:garage:spots:init": "tsx prisma/garage/spots-init.ts",
     "db:migrate-legacy-product": "prisma db execute --file prisma/sql/migrate_legacy_product_enum.sql --schema prisma/schema.prisma",
     "db:studio": "prisma studio --port 5556",
     "db:seed": "prisma db seed",
-    "db:wipe": "prisma db execute --file prisma/sql/wipe_all_data.sql --schema prisma/schema.prisma"
+    "db:wipe": "prisma db execute --file prisma/sql/wipe_all_data.sql --schema prisma/schema.prisma",
+    "db:sync-product-category": "prisma db execute --file prisma/sql/sync_product_category_type.sql --schema prisma/schema.prisma"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

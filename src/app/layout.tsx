@@ -26,9 +26,12 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      suppressHydrationWarning
       className={`${playfair.variable} ${inter.variable} ${GeistSans.variable} h-full antialiased`}
     >
-      <body className={`${GeistSans.className} min-h-full flex flex-col`}>{children}</body>
+      <body suppressHydrationWarning className={`${GeistSans.className} min-h-full flex flex-col`}>
+        {children}
+      </body>
     </html>
   );
 }

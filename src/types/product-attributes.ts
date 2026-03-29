@@ -45,7 +45,7 @@ export type ProductAttributes =
       };
     }
   | {
-      category: "ADDITIVES_CHEMICALS" | "Aditivos";
+      category: "ADDITIVES_CHEMICALS" | "Aditivos" | "Aditivos y Químicos";
       attributes: {
         function?: string;
         application?: string;
